@@ -260,18 +260,6 @@
     </div>
   </div>
 
-  <!-- Ports -->
-  <div class="card compact">
-    <div class="row">
-      <div class="grow"><label class="f" for="inSel">From keyboard (MIDI in)</label><select id="inSel"></select></div>
-      <div class="grow"><label class="f" for="outSel">To keyboard (MIDI out)</label><select id="outSel"></select></div>
-      <div class="grow"><label class="f">Controllers (optional)</label><div class="ddwrap"><button id="ctlBtn" class="ddbtn" aria-haspopup="true">— none —</button><div class="ctllist ddpanel hidden" id="ctlList"></div></div></div>
-      <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read</button>
-      <button id="syncBtn" title="Send every fader and Tone position to the keyboard">Send</button>
-    </div>
-    <div class="portfoot"><div id="status" class="status">Starting…</div><label class="check"><input type="checkbox" id="autoRead" checked> Read volumes automatically when the performance changes</label></div>
-  </div>
-
   <!-- Learn + presets -->
   <div class="card learnbar">
     <button id="learnBtn" class="learnbtn">MIDI Learn</button>
@@ -286,6 +274,18 @@
       <button id="presetImport">Import</button>
     </div>
     <div class="msgs"><span id="learnMsg" class="hint"></span> <span class="hint" id="presetMsg"></span></div>
+  </div>
+
+  <!-- Ports -->
+  <div class="card compact">
+    <div class="row">
+      <div class="grow"><label class="f" for="inSel">From keyboard (MIDI in)</label><select id="inSel"></select></div>
+      <div class="grow"><label class="f" for="outSel">To keyboard (MIDI out)</label><select id="outSel"></select></div>
+      <div class="grow"><label class="f">Controllers (optional)</label><div class="ddwrap"><button id="ctlBtn" class="ddbtn" aria-haspopup="true">— none —</button><div class="ctllist ddpanel hidden" id="ctlList"></div></div></div>
+      <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read</button>
+      <button id="syncBtn" title="Send every fader and Tone position to the keyboard">Send</button>
+    </div>
+    <div class="portfoot"><div id="status" class="status">Starting…</div><label class="check"><input type="checkbox" id="autoRead" checked> Read volumes automatically when the performance changes</label></div>
   </div>
 
   <div class="card">
