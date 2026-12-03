@@ -1056,7 +1056,11 @@
     const m = mapping[target];
     if (!m) return;
     const msg = m.kind === 'cc' ? [0xB0 | m.ch, m.num, v] : m.kind === 'note' ? [0x90 | m.ch, m.num, v] : [0xE0 | m.ch, 0, v];
-    for (const c of ctls.values()) if (c.out && (!m.dev || m.dev === c.name)) { try { c.out.send(msg); } catch (e) {} }
+    for (const c of ctls.values()) {
+      if (m.dev && m.dev !== c.name) continue;
+      if (!c.out || !access.outputs.has(c.out.id)) c.out = findCtlOut(c.name);   // output may show up later than the input
+      if (c.out) { try { c.out.send(msg); } catch (e) {} }
+    }
   }
   function pushAllFeedback() {
     state.strips.forEach((s, i) => {
@@ -1086,6 +1090,17 @@
     else if (k === 'solo') { if (v > 0) toggleSolo(i); }
     else if (k === 'panic') { if (v > 0) panic(); }
   }
+  // Find the controller's output port. Exact name first; some apps name the two sides a little differently.
+  function findCtlOut(name) {
+    if (!access) return null;
+    const norm = n => String(n).toLowerCase().replace(/\b(midi|in|out|input|output|port)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    let loose = null;
+    for (const o of access.outputs.values()) {
+      if (o.name === name) return o;
+      if (!loose && norm(o.name) === norm(name)) loose = o;
+    }
+    return loose;
+  }
   function savedCtlNames() {
     const v = store.get(CTL_KEY, []);
     return Array.isArray(v) ? v : typeof v === 'string' ? [v] : [];
@@ -1094,7 +1109,7 @@
     const p = access.inputs.get(id);
     if (on && p && !ctls.has(id) && !(input && input.id === id)) {
       let out = null;
-      for (const o of access.outputs.values()) if (o.name === p.name) out = o;
+      out = findCtlOut(p.name);
       ctls.set(id, { in: p, out, name: p.name });
       p.onmidimessage = e => fromController(p.name, e.data);
       if (!quiet) log('Controller on: ' + p.name + (out ? ' (lights on)' : ''));
@@ -1260,6 +1275,10 @@
     if (!input) { const id = guess(access.inputs); if (id) { inSel.value = id; pickInput(); } }
     if (!output) { const id = guess(access.outputs); if (id) { outSel.value = id; pickOutput(); } }
     for (const [id, c] of [...ctls]) if (!access.inputs.has(id)) { ctls.delete(id); log('Controller disconnected: ' + c.name); }
+    for (const c of ctls.values()) if (!c.out || !access.outputs.has(c.out.id)) {
+      c.out = findCtlOut(c.name);
+      if (c.out) { log('Controller lights on: ' + c.name); pushAllFeedback(); }
+    }
     const saved = savedCtlNames();
     for (const p of access.inputs.values()) if (saved.includes(p.name) && !ctls.has(p.id) && !(input && p.id === input.id)) enableCtl(p.id, true, true);
     renderCtlList();
