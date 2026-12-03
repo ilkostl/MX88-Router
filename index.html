@@ -178,7 +178,7 @@
   .strip { border-top: 4px solid var(--sc, var(--line)); }
   .strip[style*="--sc"] { border-top-color: color-mix(in srgb, var(--sc) 85%, #000);
     background: linear-gradient(to bottom, color-mix(in srgb, color-mix(in srgb, var(--sc) 80%, #000) 32%, var(--panel2)), var(--panel2) 72%); }
-  .strip[style*="--sc"] .name { background: color-mix(in srgb, color-mix(in srgb, var(--sc) 80%, #000) 45%, #16181d); }
+  .strip .name, .strip[style*="--sc"] .name { background: var(--bg); }
   .swatch { width: 18px; height: 18px; padding: 0; border-radius: 5px; border: 1px solid #555; background: var(--sc, transparent);
     background-image: var(--none, none); }
   .swatch.none { background: repeating-linear-gradient(135deg, transparent 0 4px, #555 4px 5px); }
