@@ -228,18 +228,22 @@
   .learnbar .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
   .learnbar .presets select { width: 220px; }
   .learnbar .msgs { flex-basis: 100%; }
-  .pair { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; margin-bottom: 12px; }
+  .pair { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 820px) { .pair { grid-template-columns: 1fr; } }
   .pair > .card { margin-bottom: 0; }
-  .eqcard { flex: 0 1 430px; display: flex; align-items: center; }
-  .eqcard .eq { display: flex; align-items: center; gap: 12px; width: 100%; }
-  .eqcard .eqrow { grid-template-columns: auto 1fr 44px; gap: 8px; flex: 1 1 0; min-width: 0; }
+  .eqcard { display: flex; align-items: center; }
+  .eqcard .eq { display: flex; align-items: center; gap: 18px; width: 100%; }
+  .eqcard .eqrow { grid-template-columns: auto 1fr 40px; gap: 4px 8px; flex: 1 1 0; min-width: 0; }
+  .eqcard .eqrow input { width: 100%; }
+  .eqcard .eqrow output { text-align: left; font-size: 12px; }
+  .eqcard .eqrow { max-width: 300px; }
+  .eqcard #eqFlat { margin-left: auto; }
   .eqcard .eqrow span.n { white-space: nowrap; font-size: 12px; }
-  .eqcard .eqrow output { font-size: 12px; }
-  .pair .learnbar { flex: 1 1 560px; gap: 8px; }
-  .pair .learnbar .presets { margin-left: 0; gap: 5px; }
-  .pair .learnbar .presets select { width: 150px; }
-  .pair .learnbar button { padding: 8px 9px; }
-  .eqcard { flex-basis: 400px !important; }
+  .pair .learnbar { gap: 8px; align-content: center; }
+  .pair .learnbar .msgs { font-size: 12px; }
+  .presetcard .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .presetcard .plabel { font-size: 11px; color: var(--dim); letter-spacing: .6px; margin-right: 4px; }
+  .presetcard select { width: 220px; }
 </style>
 </head>
 <body>
@@ -269,15 +273,22 @@
     <div class="eq">
       <div class="eqrow"><span class="n">EQ Low</span><input type="range" id="eqLow" min="-12" max="12" step="1" value="0" aria-label="Master EQ low gain"><output id="eqLowV">0 dB</output></div>
       <div class="eqrow"><span class="n">EQ High</span><input type="range" id="eqHigh" min="-12" max="12" step="1" value="0" aria-label="Master EQ high gain"><output id="eqHighV">0 dB</output></div>
-      <div><button id="eqFlat">Flat</button></div>
+      <button id="eqFlat">Flat</button>
     </div>
   </div>
 
-  <!-- Learn + presets -->
+  <!-- Learn -->
   <div class="card learnbar">
     <button id="learnBtn" class="learnbtn">MIDI Learn</button>
     <button id="clearMapBtn" class="hidden">Clear all links</button>
+    <div class="msgs"><span id="learnMsg" class="hint"></span></div>
+  </div>
+  </div>
+
+  <!-- Presets -->
+  <div class="card presetcard">
     <div class="presets">
+      <span class="plabel">PRESET</span>
       <select id="presetSel" aria-label="Preset"></select>
       <button id="presetSave">Save</button>
       <button id="presetSaveAs">Save as…</button>
@@ -285,10 +296,8 @@
       <button id="presetDelete">Delete</button>
       <button id="presetExport">Export</button>
       <button id="presetImport">Import</button>
+      <span class="hint" id="presetMsg"></span>
     </div>
-    <div class="msgs"><span id="learnMsg" class="hint"></span> <span class="hint" id="presetMsg"></span></div>
-  </div>
-
   </div>
 
   <!-- Ports -->
