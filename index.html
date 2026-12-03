@@ -208,46 +208,39 @@
   .ddpanel.hidden { display: none; }
   .ddpanel .check { padding: 8px 6px; border-radius: 6px; color: var(--text); }
   .ddpanel .check:hover { background: #2e333d; }
+
+  /* layout v4 */
+  .topbox { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 12px; }
+  .brand { position: absolute; right: 128px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 900; letter-spacing: 3px;
+    color: #fff; opacity: .12; pointer-events: none; white-space: nowrap; }
+  .chipblock { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
+  .chiprow { display: flex; align-items: center; gap: 6px; }
+  .chiprow .cl { font-size: 9px; color: var(--dim); letter-spacing: .6px; width: 30px; flex: none; }
+  .topbox .chips { gap: 4px; }
+  .topbox .chip { min-width: 30px; padding: 4px 0; }
+  .topbox .panicwrap { margin-left: auto; }
+  .compact .row > button { padding: 8px 12px; }
+  .compact .status { padding: 4px 10px; font-size: 12px; align-self: center; }
+  .learnbar .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
+  .learnbar .presets select { width: 220px; }
+  .learnbar .msgs { flex-basis: 100%; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>MX88 Router <small>MIDI layer router</small></h1>
-    <div id="status" class="status">Starting…</div>
-  </header>
-
-  <!-- Ports -->
-  <div class="card">
-    <div class="row">
-      <div class="grow"><label class="f" for="inSel">From keyboard (MIDI in)</label><select id="inSel"></select></div>
-      <div class="grow"><label class="f" for="outSel">To keyboard (MIDI out)</label><select id="outSel"></select></div>
-      <div class="grow"><label class="f">Controllers (optional)</label><div class="ddwrap"><button id="ctlBtn" class="ddbtn" aria-haspopup="true">— none —</button><div class="ctllist ddpanel hidden" id="ctlList"></div></div></div>
-      <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read from keyboard</button>
-      <button id="syncBtn" title="Send every fader and Tone position to the keyboard">Send to keyboard</button>
+  <!-- Top: performance, strips, panic -->
+  <div class="card topbox">
+    <div class="brand" aria-hidden="true">MX88 ROUTER</div>
+    <div class="perf">
+      <button id="perfDown10" title="Back 10">−10</button><button id="perfDown" title="Previous performance">−</button>
+      <div class="seg" id="perfSeg" title="Tap to type a performance number" role="button" aria-label="Performance number"></div>
+      <button id="perfUp" title="Next performance">+</button><button id="perfUp10" title="Forward 10">+10</button>
     </div>
-    <div style="margin-top:10px"><label class="check"><input type="checkbox" id="autoRead" checked> Read volumes automatically when I change banks on the keyboard</label></div>
-  </div>
-
-  <!-- Presets -->
-  <div class="card">
-    <div class="row">
-      <div><label class="f">Performance</label>
-        <div class="perf">
-          <button id="perfDown10" title="Back 10">−10</button><button id="perfDown" title="Previous performance">−</button>
-          <div class="seg" id="perfSeg" title="Tap to type a performance number" role="button" aria-label="Performance number"></div>
-          <button id="perfUp" title="Next performance">+</button><button id="perfUp10" title="Forward 10">+10</button>
-        </div>
-      </div>
-      <div class="grow" style="flex-basis:220px"><label class="f" for="presetSel">Preset</label><select id="presetSel"></select></div>
-      <button id="presetSave">Save</button>
-      <button id="presetSaveAs">Save as…</button>
-      <button id="presetRename">Rename</button>
-      <button id="presetDelete">Delete</button>
-      <button id="presetExport">Export</button>
-      <button id="presetImport">Import</button>
+    <div class="chipblock">
+      <div class="chiprow"><span class="cl" title="Show strips">SHOW</span><div class="chips" id="showChips"></div></div>
+      <div class="chiprow"><span class="cl" title="Channels the keyboard plays itself (no copied notes)">KBD</span><div class="chips" id="localChips"></div></div>
     </div>
-    <div class="note" id="presetMsg">Presets keep the performance number, which strips show, their names, colours, In/Out channels, volumes, Tone, mutes and solos.</div>
+    <div class="panicwrap"><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
   </div>
 
   <!-- Mixer -->
@@ -255,42 +248,42 @@
     <div class="mixer" id="mixer"></div>
   </div>
 
-  <!-- Strip setup -->
-  <div class="card">
-    <div class="setgrid">
-      <span class="hint">Show strips</span>
-      <div class="chips" id="showChips"></div>
-      <span class="hint">Keyboard plays itself on</span>
-      <div>
-        <div class="chips" id="localChips"></div>
-        <div class="note" style="margin-top:4px">Strips on these channels get volume, Tone, mute and solo, but never copied notes (the keyboard already plays them, like your piano on 1 and split bass on 2).</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Learn -->
-  <div class="card learnbar">
-    <button id="learnBtn" class="learnbtn">MIDI Learn</button>
-    <span id="learnMsg" class="hint"></span>
-    <button id="clearMapBtn" class="hidden">Clear all links</button>
-  </div>
-
   <!-- EQ -->
   <div class="card">
-    <label class="f">Master EQ (whole keyboard)</label>
     <div class="eq">
-      <div class="eqrow"><span class="n">Low</span><input type="range" id="eqLow" min="-12" max="12" step="1" value="0" aria-label="Master EQ low gain"><output id="eqLowV">0 dB</output></div>
-      <div class="eqrow"><span class="n">High</span><input type="range" id="eqHigh" min="-12" max="12" step="1" value="0" aria-label="Master EQ high gain"><output id="eqHighV">0 dB</output></div>
+      <div class="eqrow"><span class="n">EQ Low</span><input type="range" id="eqLow" min="-12" max="12" step="1" value="0" aria-label="Master EQ low gain"><output id="eqLowV">0 dB</output></div>
+      <div class="eqrow"><span class="n">EQ High</span><input type="range" id="eqHigh" min="-12" max="12" step="1" value="0" aria-label="Master EQ high gain"><output id="eqHighV">0 dB</output></div>
       <div><button id="eqFlat">Flat</button></div>
     </div>
-    <div class="note">The MX88 has no separate bass/treble per part, so each strip has a Tone knob (filter brightness). These two sliders use the keyboard's Master EQ and affect everything.</div>
   </div>
 
-  <div class="card">
-    <div class="row" style="align-items:center">
-      <div class="panicwrap"><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
-      <span class="hint">Esc = panic · keys 1–9 toggle mutes on strips 1–9 · "Test" plays a short C on that strip's channel</span>
+  <!-- Ports -->
+  <div class="card compact">
+    <div class="row">
+      <div class="grow"><label class="f" for="inSel">From keyboard (MIDI in)</label><select id="inSel"></select></div>
+      <div class="grow"><label class="f" for="outSel">To keyboard (MIDI out)</label><select id="outSel"></select></div>
+      <div class="grow"><label class="f">Controllers (optional)</label><div class="ddwrap"><button id="ctlBtn" class="ddbtn" aria-haspopup="true">— none —</button><div class="ctllist ddpanel hidden" id="ctlList"></div></div></div>
+      <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read</button>
+      <button id="syncBtn" title="Send every fader and Tone position to the keyboard">Send</button>
+      <div id="status" class="status">Starting…</div>
     </div>
+    <div style="margin-top:8px"><label class="check"><input type="checkbox" id="autoRead" checked> Read volumes automatically when the performance changes</label></div>
+  </div>
+
+  <!-- Learn + presets -->
+  <div class="card learnbar">
+    <button id="learnBtn" class="learnbtn">MIDI Learn</button>
+    <button id="clearMapBtn" class="hidden">Clear all links</button>
+    <div class="presets">
+      <select id="presetSel" aria-label="Preset"></select>
+      <button id="presetSave">Save</button>
+      <button id="presetSaveAs">Save as…</button>
+      <button id="presetRename">Rename</button>
+      <button id="presetDelete">Delete</button>
+      <button id="presetExport">Export</button>
+      <button id="presetImport">Import</button>
+    </div>
+    <div class="msgs"><span id="learnMsg" class="hint"></span> <span class="hint" id="presetMsg"></span></div>
   </div>
 
   <div class="card">
