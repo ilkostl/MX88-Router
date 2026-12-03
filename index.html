@@ -173,12 +173,40 @@
     background: #101215; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px;
   }
   .dialog .row { margin-top: 10px; justify-content: flex-end; }
+
+  /* strip colour */
+  .strip { border-top: 4px solid var(--sc, var(--line)); }
+  .strip[style*="--sc"] { background: linear-gradient(to bottom, color-mix(in srgb, var(--sc) 16%, var(--panel2)), var(--panel2) 45%); }
+  .strip[style*="--sc"] .name { background: color-mix(in srgb, var(--sc) 30%, #16181d); }
+  .swatch { width: 18px; height: 18px; padding: 0; border-radius: 5px; border: 1px solid #555; background: var(--sc, transparent);
+    background-image: var(--none, none); }
+  .swatch.none { background: repeating-linear-gradient(135deg, transparent 0 4px, #555 4px 5px); }
+  .palette { position: fixed; z-index: 20; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px;
+    display: grid; grid-template-columns: repeat(4, 30px); gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .palette.hidden { display: none; }
+  .palette button { width: 30px; height: 30px; padding: 0; border-radius: 6px; border: 1px solid #444; }
+  .palette button.sel { outline: 2px solid #fff; outline-offset: 1px; }
+
+  /* in/out pickers */
+  .io { width: 100%; display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 3px; }
+  .io span { font-size: 9px; color: var(--dim); letter-spacing: .5px; text-align: right; }
+  .io select { padding: 3px 1px; font-size: 11px; text-align: center; text-align-last: center; }
+
+  /* performance selector */
+  .perf { display: flex; align-items: center; gap: 6px; }
+  .perf button { padding: 8px 10px; min-width: 40px; font-weight: 700; }
+  .seg { background: #050505; border: 1px solid #2a0d0d; border-radius: 6px; padding: 5px 8px; cursor: pointer; line-height: 0;
+    box-shadow: inset 0 0 8px #000; }
+  .seg svg { height: 30px; width: auto; }
+
+  /* controllers list */
+  .ctllist { display: flex; flex-wrap: wrap; gap: 4px 14px; min-height: 38px; align-items: center; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>MX88 Router <small id="subtitle">channel 1 → layers</small></h1>
+    <h1>MX88 Router <small>MIDI layer router</small></h1>
     <div id="status" class="status">Starting…</div>
   </header>
 
@@ -187,7 +215,7 @@
     <div class="row">
       <div class="grow"><label class="f" for="inSel">From keyboard (MIDI in)</label><select id="inSel"></select></div>
       <div class="grow"><label class="f" for="outSel">To keyboard (MIDI out)</label><select id="outSel"></select></div>
-      <div class="grow"><label class="f" for="ctlSel">Controller (optional)</label><select id="ctlSel"></select></div>
+      <div class="grow"><label class="f">Controllers (optional)</label><div class="ctllist" id="ctlList"><span class="hint">none connected</span></div></div>
       <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read from keyboard</button>
       <button id="syncBtn" title="Send every fader and Tone position to the keyboard">Send to keyboard</button>
     </div>
@@ -197,6 +225,13 @@
   <!-- Presets -->
   <div class="card">
     <div class="row">
+      <div><label class="f">Performance</label>
+        <div class="perf">
+          <button id="perfDown10" title="Back 10">−10</button><button id="perfDown" title="Previous performance">−</button>
+          <div class="seg" id="perfSeg" title="Tap to type a performance number" role="button" aria-label="Performance number"></div>
+          <button id="perfUp" title="Next performance">+</button><button id="perfUp10" title="Forward 10">+10</button>
+        </div>
+      </div>
       <div class="grow" style="flex-basis:220px"><label class="f" for="presetSel">Preset</label><select id="presetSel"></select></div>
       <button id="presetSave">Save</button>
       <button id="presetSaveAs">Save as…</button>
@@ -205,7 +240,7 @@
       <button id="presetExport">Export</button>
       <button id="presetImport">Import</button>
     </div>
-    <div class="note" id="presetMsg">Presets keep which strips show, their names, MIDI channels, volumes, Tone, mutes and solos.</div>
+    <div class="note" id="presetMsg">Presets keep the performance number, which strips show, their names, colours, In/Out channels, volumes, Tone, mutes and solos.</div>
   </div>
 
   <!-- Mixer -->
@@ -223,8 +258,6 @@
         <div class="chips" id="localChips"></div>
         <div class="note" style="margin-top:4px">Strips on these channels get volume, Tone, mute and solo, but never copied notes (the keyboard already plays them, like your piano on 1 and split bass on 2).</div>
       </div>
-      <span class="hint">Listen on channel</span>
-      <div><select id="srcSel" style="width:auto"></select></div>
     </div>
   </div>
 
@@ -263,17 +296,19 @@
       <summary>How it works</summary>
       <ol>
         <li>Open in <b>Google Chrome</b> on a computer, or in a Web MIDI app on the iPad. Allow MIDI and SysEx.</li>
-        <li>Everything you play on the listen channel (1) is copied to every visible, unmuted strip, except strips on channels the keyboard plays itself (1 and 2 by default).</li>
+        <li>Each strip listens on its <b>In</b> channel (None, 1–16 or Omni) and plays on its <b>Out</b> channel. Strips whose Out is a channel the keyboard plays itself (1 and 2 by default) never get copied notes.</li>
+        <li>Performance: − and + step through the MX88's performances (shown 001–128 like the keyboard). Tap the red number to type one. If the keyboard doesn't follow, change a performance on the keyboard once so the page learns its bank messages.</li>
         <li>Mute stops new notes on that strip; notes already sounding still release normally, so nothing hangs. On keyboard-played channels, mute turns the volume down instead.</li>
         <li>Solo: when any strip is soloed, only soloed strips play. Hidden strips count as muted.</li>
         <li>Change a strip's MIDI channel with its CH box. Several strips may share a channel.</li>
         <li>Presets are stored in this browser on this device. Use Export to keep a backup file or move them to another device, and Import to bring them back.</li>
-        <li>MIDI Learn: pick your controller, press MIDI Learn, click any fader, Tone, Mute, Solo or Panic, then move a control. Press Done when finished.</li>
+        <li>MIDI Learn: tick your controllers, press MIDI Learn, click any fader, Tone, Mute, Solo or Panic, then move a control. Press Done when finished.</li>
       </ol>
     </details>
   </div>
 </div>
 
+<div class="palette hidden" id="palette"></div>
 <div class="overlay hidden" id="dlg">
   <div class="dialog">
     <h2 id="dlgTitle"></h2>
@@ -294,7 +329,7 @@
 (() => {
   const N = 16;
   const $ = id => document.getElementById(id);
-  const inSel = $('inSel'), outSel = $('outSel'), ctlSel = $('ctlSel'), statusEl = $('status'), logEl = $('log');
+  const inSel = $('inSel'), outSel = $('outSel'), statusEl = $('status'), logEl = $('log');
 
   // ---------- Storage helpers (never let storage errors break the page) ----------
   const store = {
@@ -307,23 +342,26 @@
 
   // ---------- State ----------
   function defaultStrip(i) {
-    return { name: i === 0 ? 'PIANO' : i === 1 ? 'BASS' : '', ch: i, visible: i < 8, vol: 100, tone: 64, mute: false, solo: false };
+    return { name: i === 0 ? 'PIANO' : i === 1 ? 'BASS' : '', inCh: 0, ch: i, color: '', visible: i < 8, vol: 100, tone: 64, mute: false, solo: false };
   }
   function defaultState() {
-    return { src: 0, local: [0, 1], strips: Array.from({ length: N }, (_, i) => defaultStrip(i)) };
+    return { perf: null, local: [0, 1], strips: Array.from({ length: N }, (_, i) => defaultStrip(i)) };
   }
   function normalize(s) {
     const d = defaultState();
     if (!s || !Array.isArray(s.strips)) return d;
     const clamp = (v, lo, hi, def) => Number.isInteger(v) && v >= lo && v <= hi ? v : def;
+    const oldSrc = clamp(s.src, 0, 15, 0);   // version 2 had one listen channel for all strips
     return {
-      src: clamp(s.src, 0, 15, 0),
+      perf: clamp(s.perf, 0, 127, null),
       local: Array.isArray(s.local) ? s.local.filter(c => Number.isInteger(c) && c >= 0 && c < 16) : d.local,
       strips: d.strips.map((def, i) => {
         const x = s.strips[i] || {};
         return {
           name: typeof x.name === 'string' ? x.name.slice(0, 12) : def.name,
+          inCh: clamp(x.inCh, -1, 16, oldSrc),
           ch: clamp(x.ch, 0, 15, def.ch),
+          color: typeof x.color === 'string' && /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '',
           visible: typeof x.visible === 'boolean' ? x.visible : def.visible,
           vol: clamp(x.vol, 0, 127, def.vol),
           tone: clamp(x.tone, 0, 127, def.tone),
@@ -357,7 +395,7 @@
       case 0x90: return d[2] ? `ch${ch} note on  ${d[1]} vel ${d[2]}` : `ch${ch} note off ${d[1]}`;
       case 0x80: return `ch${ch} note off ${d[1]}`;
       case 0xB0: return `ch${ch} CC${d[1]} = ${d[2]}`;
-      case 0xC0: return `ch${ch} program ${d[1]}`;
+      case 0xC0: return `ch${ch} program ${d[1]} (performance ${String(d[1] + 1).padStart(3, '0')})`;
       case 0xE0: return `ch${ch} pitch bend ${(d[2] << 7 | d[1]) - 8192}`;
       default:   return `ch${ch} ${Array.from(d).map(b => b.toString(16).padStart(2, '0')).join(' ')}`;
     }
@@ -376,22 +414,23 @@
     const s = state.strips[i];
     return !s.visible || s.mute || (anySolo() && !s.solo);
   }
-  // Channels that should get copied notes right now
-  function noteTargets() {
+  const hears = (s, c) => s.inCh === 16 || s.inCh === c;   // 16 = Omni, -1 = None
+  const copies = (s, c) => hears(s, c) && !isLocal(s.ch) && s.ch !== c;
+  // Out channels that should get new notes arriving on channel c
+  function noteTargets(c) {
     const set = new Set();
-    state.strips.forEach((s, i) => { if (!silenced(i) && !isLocal(s.ch) && s.ch !== state.src) set.add(s.ch); });
+    state.strips.forEach((s, i) => { if (copies(s, c) && !silenced(i)) set.add(s.ch); });
     return set;
   }
-  // Channels that may have notes sounding: get controllers (sustain, wheels) and note-offs
-  function allLayerChannels() {
+  // Out channels that get controllers (sustain, wheels) from channel c: muted ones too, so they release properly
+  function ctlTargets(c) {
     const set = new Set();
-    state.strips.forEach(s => { if (!isLocal(s.ch) && s.ch !== state.src) set.add(s.ch); });
-    for (const ch of sounding.keys()) set.add(ch);
+    state.strips.forEach(s => { if (copies(s, c)) set.add(s.ch); });
+    for (const [k, chs] of held) if (k.startsWith(c + ':')) for (const x of chs) set.add(x);
     return set;
   }
-  // note number -> Set of channels it was sent to, so the note-off always finds it
+  // "inChannel:note" -> Set of out channels it was sent to, so the note-off always finds it
   const held = new Map();
-  const sounding = new Map();   // channel -> count of held notes (for allLayerChannels)
 
   // ---------- Strip value setters ----------
   // src: 'ui' = page, 'ctl' = hardware controller, 'kbd' = came from the keyboard, 'load' = preset/state load
@@ -442,6 +481,91 @@
     log(`Strip ${i + 1} → MIDI channel ${ch + 1}`);
     afterSilenceChange();
     scheduleRead('channel change');
+  }
+
+  function setInChannel(i, c) {
+    state.strips[i].inCh = c;
+    renderStripMeta(i);
+    log(`Strip ${i + 1} input → ${c === -1 ? 'None' : c === 16 ? 'Omni' : 'channel ' + (c + 1)}`);
+    saveState();
+  }
+
+  // ---------- Colour palette (soft, muted shades) ----------
+  const COLORS = ['', '#8c5b5b', '#8f6a4f', '#88794f', '#6e8352', '#55836a', '#4f7d82', '#52698f',
+                  '#625d8f', '#7a5a8a', '#8a5876', '#6e737d'];
+  let paletteFor = -1;
+  function openPalette(i, anchor) {
+    const pal = $('palette');
+    if (paletteFor === i && !pal.classList.contains('hidden')) { closePalette(); return; }
+    paletteFor = i; pal.innerHTML = '';
+    COLORS.forEach(c => {
+      const b = document.createElement('button');
+      b.title = c ? 'Colour' : 'No colour';
+      if (c) b.style.background = c; else b.className = 'swatch none';
+      if (c === state.strips[i].color) b.classList.add('sel');
+      b.addEventListener('click', () => { state.strips[i].color = c; renderStripMeta(i); saveState(); closePalette(); });
+      pal.append(b);
+    });
+    pal.classList.remove('hidden');
+    const r = anchor.getBoundingClientRect(), w = pal.offsetWidth, h = pal.offsetHeight;
+    pal.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left - w / 2 + r.width / 2)) + 'px';
+    pal.style.top = (r.bottom + h + 8 < window.innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+  }
+  function closePalette() { $('palette').classList.add('hidden'); paletteFor = -1; }
+  document.addEventListener('pointerdown', e => {
+    if (paletteFor >= 0 && !e.target.closest('#palette') && !e.target.closest('.swatch')) closePalette();
+  });
+
+  // ---------- Performance selector ----------
+  // The MX88 sends bank select (CC0/CC32) + program change when you pick a performance; we replay the same.
+  const BANK_KEY = 'mx88router.bank.v1';
+  const bankSeen = Object.assign({ ch: 0, msb: null, lsb: null }, store.get(BANK_KEY, {}) || {});
+  const SEGS = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg',
+                 '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g' };
+  function segSVG(text) {
+    const W = 34, H = 56, t = 6;
+    // segment polygons for one digit
+    const hz = (x, y) => `${x + t / 2},${y} ${x + t},${y - t / 2} ${x + 22 - t},${y - t / 2} ${x + 22 - t / 2},${y} ${x + 22 - t},${y + t / 2} ${x + t},${y + t / 2}`;
+    const vt = (x, y) => `${x},${y + t / 2} ${x + t / 2},${y + t} ${x + t / 2},${y + 22 - t} ${x},${y + 22 - t / 2} ${x - t / 2},${y + 22 - t} ${x - t / 2},${y + t}`;
+    const shape = { a: hz(6, 4), g: hz(6, 28), d: hz(6, 52), f: vt(6, 4), b: vt(28, 4), e: vt(6, 28), c: vt(28, 28) };
+    let out = `<svg viewBox="0 0 ${W * text.length} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+    [...text].forEach((ch, k) => {
+      const on = SEGS[ch] || '';
+      out += `<g transform="translate(${k * W + 2},0)">`;
+      for (const sg of 'abcdefg') out += `<polygon points="${shape[sg]}" fill="${on.includes(sg) ? '#ff2a1f' : '#2a0b09'}"${on.includes(sg) ? ' style="filter:drop-shadow(0 0 2px #ff2a1f)"' : ''}/>`;
+      out += '</g>';
+    });
+    return out + '</svg>';
+  }
+  function renderPerf() {
+    $('perfSeg').innerHTML = segSVG(state.perf == null ? '---' : String(state.perf + 1).padStart(3, '0'));
+  }
+  function sendPerf(n, readAfter = true) {
+    n = Math.max(0, Math.min(127, n));
+    state.perf = n; renderPerf(); saveState();
+    if (!output) { log('Pick the keyboard first'); return; }
+    const c = bankSeen.ch || 0;
+    if (bankSeen.msb != null) send([0xB0 | c, 0, bankSeen.msb]);
+    if (bankSeen.lsb != null) send([0xB0 | c, 32, bankSeen.lsb]);
+    send([0xC0 | c, n]);
+    log(`→ performance ${String(n + 1).padStart(3, '0')}` + (bankSeen.msb == null ? ' (bank not learned yet)' : ''));
+    held.clear();
+    if (readAfter) {
+      state.strips.forEach((s, i) => setTone(i, 64, 'kbd'));
+      if ($('autoRead').checked) scheduleRead('performance change');
+    }
+  }
+  function setupPerf() {
+    const step = d => sendPerf(state.perf == null ? 0 : Math.max(0, Math.min(127, state.perf + d)));
+    $('perfDown').addEventListener('click', () => step(-1));
+    $('perfUp').addEventListener('click', () => step(1));
+    $('perfDown10').addEventListener('click', () => step(-10));
+    $('perfUp10').addEventListener('click', () => step(10));
+    $('perfSeg').addEventListener('click', () => {
+      const v = parseInt(prompt('Performance number (1–128):', state.perf == null ? '' : state.perf + 1), 10);
+      if (v >= 1 && v <= 128) sendPerf(v - 1);
+    });
+    renderPerf();
   }
 
   // ---------- Custom fader ----------
@@ -497,16 +621,30 @@
       const num = document.createElement('span'); num.className = 'num'; num.textContent = i + 1;
       const hb = document.createElement('button'); hb.className = 'hidebtn'; hb.textContent = '×'; hb.title = 'Hide this strip';
       hb.addEventListener('click', () => { if (!learning) setVisible(i, false); });
-      top.append(num, hb);
+      const sw = document.createElement('button'); sw.className = 'swatch'; sw.title = 'Strip colour';
+      sw.setAttribute('aria-label', 'Strip ' + (i + 1) + ' colour');
+      sw.addEventListener('click', e => { if (!learning) openPalette(i, sw); });
+      top.append(num, sw, hb);
 
       const name = document.createElement('input');
       name.type = 'text'; name.className = 'name'; name.maxLength = 12; name.placeholder = 'Name';
       name.setAttribute('aria-label', 'Strip ' + (i + 1) + ' name');
       name.addEventListener('input', () => { state.strips[i].name = name.value; saveState(); });
 
+      const insel = document.createElement('select'); insel.className = 'chsel';
+      { const o = document.createElement('option'); o.value = -1; o.textContent = 'None'; insel.append(o); }
+      chOptions(insel);
+      { const o = document.createElement('option'); o.value = 16; o.textContent = 'Omni'; insel.append(o); }
+      insel.setAttribute('aria-label', 'Strip ' + (i + 1) + ' input channel');
+      insel.addEventListener('change', () => setInChannel(i, +insel.value));
+      const inRow = document.createElement('div'); inRow.className = 'io';
+      const inL = document.createElement('span'); inL.textContent = 'IN'; inRow.append(inL, insel);
+
       const chsel = document.createElement('select'); chsel.className = 'chsel'; chOptions(chsel);
-      chsel.setAttribute('aria-label', 'Strip ' + (i + 1) + ' MIDI channel');
+      chsel.setAttribute('aria-label', 'Strip ' + (i + 1) + ' output channel');
       chsel.addEventListener('change', () => setChannel(i, +chsel.value));
+      const outRow = document.createElement('div'); outRow.className = 'io';
+      const outL = document.createElement('span'); outL.textContent = 'OUT'; outRow.append(outL, chsel);
 
       const toneBox = document.createElement('div'); toneBox.className = 'tone';
       const tl = document.createElement('label'); tl.textContent = 'Tone';
@@ -533,9 +671,9 @@
       const tb = document.createElement('button'); tb.className = 'testbtn'; tb.textContent = 'Test';
       tb.addEventListener('click', () => testNote(i));
 
-      strip.append(top, name, chsel, toneBox, val, fader, tagFor('vol:' + i), btns, tags, localTag, tb);
+      strip.append(top, name, inRow, outRow, toneBox, val, fader, tagFor('vol:' + i), btns, tags, localTag, tb);
       mixer.append(strip);
-      ui[i] = { strip, name, chsel, tk, tv, val, fader, mb, sb, localTag };
+      ui[i] = { strip, name, insel, chsel, sw, tk, tv, val, fader, mb, sb, localTag };
     }
   }
 
@@ -553,8 +691,6 @@
       });
       loc.append(l);
     }
-    const src = $('srcSel'); chOptions(src);
-    src.addEventListener('change', () => { state.src = +src.value; renderAll(); saveState(); });
   }
 
   // ---------- Render ----------
@@ -570,8 +706,10 @@
   }
   function renderStripMeta(i) {
     const s = state.strips[i];
-    ui[i].name.value = s.name; ui[i].chsel.value = s.ch;
-    ui[i].localTag.textContent = s.ch === state.src && !isLocal(s.ch) ? 'listen ch' : isLocal(s.ch) ? 'keyboard' : '';
+    ui[i].name.value = s.name; ui[i].chsel.value = s.ch; ui[i].insel.value = s.inCh;
+    ui[i].localTag.textContent = isLocal(s.ch) ? 'keyboard' : s.inCh === -1 ? 'no input' : '';
+    if (s.color) ui[i].strip.style.setProperty('--sc', s.color); else ui[i].strip.style.removeProperty('--sc');
+    ui[i].sw.classList.toggle('none', !s.color);
   }
   function renderAllButtons() {
     state.strips.forEach((s, i) => {
@@ -592,9 +730,7 @@
     for (let i = 0; i < N; i++) { renderFader(i); renderTone(i); renderStripMeta(i); }
     const lc = $('localChips').children;
     for (let c = 0; c < 16; c++) lc[c].classList.toggle('on', state.local.includes(c));
-    $('srcSel').value = state.src;
-    $('subtitle').textContent = `channel ${state.src + 1} → layers`;
-    renderVisibility(); renderAllButtons();
+    renderVisibility(); renderAllButtons(); renderPerf();
   }
 
   // ---------- Test, panic, send ----------
@@ -606,7 +742,7 @@
   }
   function panic() {
     for (let c = 0; c < 16; c++) { send([0xB0 | c, 64, 0]); send([0xB0 | c, 123, 0]); send([0xB0 | c, 120, 0]); }
-    held.clear(); sounding.clear();
+    held.clear();
     log('PANIC sent on all 16 channels');
   }
   function sendAll() {
@@ -667,8 +803,13 @@
   function incoming(d) {
     if (d[0] === 0xF0) { handleSysex(d); return; }
     if (d[0] >= 0xF0) return;
+    if ((d[0] & 0xF0) === 0xB0 && (d[1] === 0 || d[1] === 32)) {
+      bankSeen.ch = d[0] & 0x0F; bankSeen[d[1] === 0 ? 'msb' : 'lsb'] = d[2]; store.set(BANK_KEY, bankSeen);
+    }
     if ((d[0] & 0xF0) === 0xC0) {
-      log('in  ' + describe(d) + ' (bank change)');
+      log('in  ' + describe(d));
+      bankSeen.ch = d[0] & 0x0F; store.set(BANK_KEY, bankSeen);
+      state.perf = d[1]; renderPerf(); saveState();
       state.strips.forEach((s, i) => setTone(i, 64, 'kbd'));   // keyboard resets controllers on a voice change
       if ($('autoRead').checked) scheduleRead('bank change');
       return;
@@ -678,39 +819,37 @@
 
   function route(d) {
     const status = d[0], type = status & 0xF0, ch = status & 0x0F;
-    if (ch !== state.src) return;   // other channels (split bass etc.) are ignored
-    log('in  ' + describe(d));
+    if (!state.strips.some(s => hears(s, ch)) && ![...held.keys()].some(k => k.startsWith(ch + ':'))) return;
+    if (type !== 0xD0 && type !== 0xA0) log('in  ' + describe(d));
     const off = note => {
-      const chs = held.get(note);
-      if (chs) {
-        for (const c of chs) { send([0x80 | c, note, 0]); sounding.set(c, (sounding.get(c) || 1) - 1); if (sounding.get(c) <= 0) sounding.delete(c); }
-        held.delete(note);
-      }
+      const k = ch + ':' + note, chs = held.get(k);
+      if (chs) { for (const c of chs) send([0x80 | c, note, 0]); held.delete(k); }
     };
     switch (type) {
       case 0x90:
         if (d[2] > 0) {
           off(d[1]);   // retrigger: release the previous copy first
-          const t = noteTargets();
-          for (const c of t) { send([0x90 | c, d[1], d[2]]); sounding.set(c, (sounding.get(c) || 0) + 1); }
-          held.set(d[1], t);
+          const t = noteTargets(ch);
+          for (const c of t) send([0x90 | c, d[1], d[2]]);
+          if (t.size) held.set(ch + ':' + d[1], t);
         } else off(d[1]);
         break;
       case 0x80: off(d[1]); break;
       case 0xB0:
         // channel volume, brightness and bank select belong to each strip, never copied
         if (d[1] === 7 || d[1] === 74 || d[1] === 0 || d[1] === 32) return;
-        for (const c of allLayerChannels()) send([0xB0 | c, d[1], d[2]]);   // sustain etc. reach muted layers too
+        for (const c of ctlTargets(ch)) send([0xB0 | c, d[1], d[2]]);
         break;
       case 0xC0: return;
       case 0xE0: case 0xD0: case 0xA0:
-        for (const c of allLayerChannels()) send([type | c, ...Array.from(d).slice(1)]);
+        for (const c of ctlTargets(ch)) send([type | c, ...Array.from(d).slice(1)]);
         break;
     }
   }
 
   // ---------- Controller + MIDI Learn ----------
-  let ctlIn = null, ctlOut = null, learning = false, picked = null;
+  const ctls = new Map();   // input id -> { in, out, name }
+  let learning = false, picked = null;
   let mapping = store.get(MAP_KEY, {}) || {};
   function saveMapping() { store.set(MAP_KEY, mapping); }
   function srcLabel(m) {
@@ -724,8 +863,9 @@
     return `${{ vol: 'Volume', tone: 'Tone', mute: 'Mute', solo: 'Solo' }[k]} strip ${+n + 1}`;
   }
   function renderTags() { document.querySelectorAll('[data-tag]').forEach(el => { el.textContent = srcLabel(mapping[el.dataset.tag]); }); }
-  function findTarget(kind, ch, num) {
-    for (const t in mapping) { const m = mapping[t]; if (m.kind === kind && m.ch === ch && (kind === 'pb' || m.num === num)) return t; }
+  const sameSrc = (m, dev, kind, ch, num) => m.kind === kind && m.ch === ch && (kind === 'pb' || m.num === num) && (!m.dev || !dev || m.dev === dev);
+  function findTarget(dev, kind, ch, num) {
+    for (const t in mapping) if (sameSrc(mapping[t], dev, kind, ch, num)) return t;
     return null;
   }
   function setLearnMsg(t) { $('learnMsg').textContent = t; }
@@ -735,7 +875,7 @@
     $('learnBtn').textContent = on ? 'Done' : 'MIDI Learn';
     pick(null);
     const n = Object.keys(mapping).length;
-    if (on) setLearnMsg(ctlIn ? 'Click a fader, Tone, Mute, Solo or Panic, then move a control on your controller.' : 'Pick your controller in the "Controller" box first.');
+    if (on) setLearnMsg(ctls.size ? 'Click a fader, Tone, Mute, Solo or Panic, then move a control on your controller.' : 'Tick your controller under "Controllers" first.');
     else setLearnMsg(n ? `${n} controls linked. Press MIDI Learn to change them.` : 'Pick a controller, press MIDI Learn, click a control here, then move one on your controller.');
   }
   function pick(el) {
@@ -744,22 +884,19 @@
     if (el) { el.classList.add('picked'); setLearnMsg(`${targetLabel(picked)}: now move a control on your controller (Delete removes its link)`); }
   }
   function assign(target, m) {
-    for (const t in mapping) { const o = mapping[t]; if (o.kind === m.kind && o.ch === m.ch && (m.kind === 'pb' || o.num === m.num)) delete mapping[t]; }
+    for (const t in mapping) if (sameSrc(mapping[t], m.dev, m.kind, m.ch, m.num)) delete mapping[t];
     mapping[target] = m; saveMapping(); renderTags();
     const el = document.querySelector(`[data-target="${target}"]`);
     if (el) { el.classList.remove('got'); void el.offsetWidth; el.classList.add('got'); }
-    log(`Linked ${srcLabel(m)} → ${targetLabel(target)}`);
+    log(`Linked ${m.dev ? m.dev + ' ' : ''}${srcLabel(m)} → ${targetLabel(target)}`);
     setLearnMsg(`Linked ${srcLabel(m)} to ${targetLabel(target)}. Click the next one, or press Done.`);
     pick(null); pushAllFeedback();
   }
   function feedback(target, v) {
     const m = mapping[target];
-    if (!m || !ctlOut) return;
-    try {
-      if (m.kind === 'cc') ctlOut.send([0xB0 | m.ch, m.num, v]);
-      else if (m.kind === 'note') ctlOut.send([0x90 | m.ch, m.num, v]);
-      else ctlOut.send([0xE0 | m.ch, 0, v]);
-    } catch (e) {}
+    if (!m) return;
+    const msg = m.kind === 'cc' ? [0xB0 | m.ch, m.num, v] : m.kind === 'note' ? [0x90 | m.ch, m.num, v] : [0xE0 | m.ch, 0, v];
+    for (const c of ctls.values()) if (c.out && (!m.dev || m.dev === c.name)) { try { c.out.send(msg); } catch (e) {} }
   }
   function pushAllFeedback() {
     state.strips.forEach((s, i) => {
@@ -767,7 +904,7 @@
       feedback('mute:' + i, s.mute ? 127 : 0); feedback('solo:' + i, s.solo ? 127 : 0);
     });
   }
-  function fromController(d) {
+  function fromController(dev, d) {
     const st = d[0]; if (st >= 0xF0) return;
     const type = st & 0xF0, ch = st & 0x0F;
     let kind, num, v;
@@ -777,11 +914,11 @@
     else if (type === 0xE0) { kind = 'pb'; num = 0; v = d[2]; }
     else return;
     if (learning) {
-      if (picked && v > 0) assign(picked, { kind, ch, num });
+      if (picked && v > 0) assign(picked, { dev, kind, ch, num });
       else if (!picked && v > 0) setLearnMsg(`Controller sent ${srcLabel({ kind, ch, num })}. Click something on the page first.`);
       return;
     }
-    const t = findTarget(kind, ch, num); if (!t) return;
+    const t = findTarget(dev, kind, ch, num); if (!t) return;
     const [k, n] = t.split(':'), i = +n;
     if (k === 'vol') setVolume(i, v, 'ctl');
     else if (k === 'tone') setTone(i, v, 'ctl');
@@ -789,19 +926,40 @@
     else if (k === 'solo') { if (v > 0) toggleSolo(i); }
     else if (k === 'panic') { if (v > 0) panic(); }
   }
-  function pickController() {
-    if (ctlIn) ctlIn.onmidimessage = null;
-    const id = ctlSel.value;
-    ctlIn = id ? access.inputs.get(id) : null; ctlOut = null;
-    if (ctlIn && input && ctlIn.id === input.id) { log('The controller must be a different device from the keyboard'); ctlIn = null; ctlSel.value = ''; }
-    if (ctlIn) {
-      ctlIn.onmidimessage = e => fromController(e.data);
-      for (const p of access.outputs.values()) if (p.name === ctlIn.name) ctlOut = p;
-      log('Controller: ' + ctlIn.name + (ctlOut ? ' (lights on)' : ''));
-      store.set(CTL_KEY, ctlIn.name);
-      pushAllFeedback();
-    } else store.del(CTL_KEY);
+  function savedCtlNames() {
+    const v = store.get(CTL_KEY, []);
+    return Array.isArray(v) ? v : typeof v === 'string' ? [v] : [];
+  }
+  function enableCtl(id, on, quiet) {
+    const p = access.inputs.get(id);
+    if (on && p && !ctls.has(id) && !(input && input.id === id)) {
+      let out = null;
+      for (const o of access.outputs.values()) if (o.name === p.name) out = o;
+      ctls.set(id, { in: p, out, name: p.name });
+      p.onmidimessage = e => fromController(p.name, e.data);
+      if (!quiet) log('Controller on: ' + p.name + (out ? ' (lights on)' : ''));
+    } else if (!on && ctls.has(id)) {
+      const c = ctls.get(id); if (c.in) c.in.onmidimessage = null; ctls.delete(id);
+      if (!quiet) log('Controller off: ' + c.name);
+    }
+    store.set(CTL_KEY, [...ctls.values()].map(c => c.name));
+    renderCtlList(); pushAllFeedback();
     if (learning) setLearning(true);
+  }
+  function renderCtlList() {
+    const box = $('ctlList'); box.innerHTML = '';
+    if (!access) { box.innerHTML = '<span class="hint">none connected</span>'; return; }
+    let any = false;
+    for (const p of access.inputs.values()) {
+      if (input && p.id === input.id) continue;
+      any = true;
+      const l = document.createElement('label'); l.className = 'check';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = ctls.has(p.id);
+      cb.addEventListener('change', () => enableCtl(p.id, cb.checked));
+      l.append(cb, document.createTextNode(p.name));
+      box.append(l);
+    }
+    if (!any) box.innerHTML = '<span class="hint">none connected</span>';
   }
 
   // ---------- Presets ----------
@@ -821,8 +979,9 @@
   function loadPreset(name) {
     const p = presets.items[name]; if (!p) return;
     state = normalize(p); presets.current = name; savePresets();
-    held.clear(); sounding.clear();
-    renderAll(); saveState(); sendAll(); pushAllFeedback();
+    held.clear();
+    renderAll(); saveState(); pushAllFeedback();
+    if (state.perf != null) { sendPerf(state.perf, false); setTimeout(sendAll, 400); } else sendAll();
     log(`Preset loaded: ${name}`); presetMsg(`Loaded "${name}".`);
   }
   function askName(def) {
@@ -935,20 +1094,21 @@
     if (output && !access.outputs.has(output.id)) output = null;
     fillSelect(inSel, access.inputs, input && input.id);
     fillSelect(outSel, access.outputs, output && output.id);
-    fillSelect(ctlSel, access.inputs, ctlIn && ctlIn.id);
+
     if (!input) { const id = guess(access.inputs); if (id) { inSel.value = id; pickInput(); } }
     if (!output) { const id = guess(access.outputs); if (id) { outSel.value = id; pickOutput(); } }
-    if (ctlIn && !access.inputs.has(ctlIn.id)) { ctlIn = null; ctlOut = null; log('Controller disconnected'); }
-    if (!ctlIn) {
-      const saved = store.get(CTL_KEY, null);
-      if (saved) for (const p of access.inputs.values()) if (p.name === saved && (!input || p.id !== input.id)) { ctlSel.value = p.id; pickController(); break; }
-    }
+    for (const [id, c] of [...ctls]) if (!access.inputs.has(id)) { ctls.delete(id); log('Controller disconnected: ' + c.name); }
+    const saved = savedCtlNames();
+    for (const p of access.inputs.values()) if (saved.includes(p.name) && !ctls.has(p.id) && !(input && p.id === input.id)) enableCtl(p.id, true, true);
+    renderCtlList();
     updateStatus();
   }
   function pickInput() {
     if (input) input.onmidimessage = null;
     input = inSel.value ? access.inputs.get(inSel.value) : null;
+    if (input && ctls.has(input.id)) { ctls.delete(input.id); }
     if (input) { input.onmidimessage = e => incoming(e.data); log('Listening to: ' + input.name); }
+    if (access) renderCtlList();
     updateStatus(); if (input && output) scheduleRead('connected');
   }
   function pickOutput() {
@@ -964,10 +1124,9 @@
   // ---------- Start ----------
   async function init() {
     buildMixer(); buildChips(); renderAll(); renderTags();
-    setupEQ(); setupPresets(); setupDialog();
+    setupEQ(); setupPresets(); setupDialog(); setupPerf();
     inSel.addEventListener('change', pickInput);
     outSel.addEventListener('change', pickOutput);
-    ctlSel.addEventListener('change', pickController);
     $('panicBtn').addEventListener('click', panic);
     $('syncBtn').addEventListener('click', sendAll);
     $('readBtn').addEventListener('click', () => readFromKeyboard('button'));
@@ -990,6 +1149,7 @@
     document.addEventListener('keydown', e => {
       const tag = e.target.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || !dlg.classList.contains('hidden')) return;
+      if (e.key === 'Escape' && paletteFor >= 0) { closePalette(); return; }
       if (learning) {
         if (e.key === 'Escape') setLearning(false);
         else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) {
