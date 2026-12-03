@@ -178,7 +178,7 @@
   .strip { border-top: 4px solid var(--sc, var(--line)); }
   .strip[style*="--sc"] { border-top-color: color-mix(in srgb, var(--sc) 85%, #000);
     background: linear-gradient(to bottom, color-mix(in srgb, color-mix(in srgb, var(--sc) 80%, #000) 32%, var(--panel2)), var(--panel2) 72%); }
-  .strip .name, .strip[style*="--sc"] .name { background: var(--bg); }
+  .strip .name, .strip[style*="--sc"] .name { background: var(--panel2); border: 1px solid var(--line); }
   .swatch { width: 18px; height: 18px; padding: 0; border-radius: 5px; border: 1px solid #555; background: var(--sc, transparent);
     background-image: var(--none, none); }
   .swatch.none { background: repeating-linear-gradient(135deg, transparent 0 4px, #555 4px 5px); }
@@ -213,7 +213,7 @@
   /* layout v4 */
   .topbox { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 12px; }
   .topbox .panicwrap { align-self: stretch; justify-content: flex-end; align-items: stretch; gap: 4px; position: relative; }
-  .brand { position: absolute; right: 0; top: -3px; font-size: 13px; font-weight: 900; letter-spacing: 2.5px; line-height: 1; text-align: right; color: var(--dim); opacity: 1;
+  .brand { position: absolute; right: 12px; top: 13px; font-size: 13px; font-weight: 900; letter-spacing: 2.5px; line-height: 1; text-align: right; color: var(--dim); opacity: 1;
     margin-top: 2px; margin-right: -2.5px; pointer-events: none; white-space: nowrap; }
   .topbox .panic { padding: 6px 18px; margin-bottom: 0; }
   .topbox .panicwrap .maptag { position: absolute; left: 0; right: 0; bottom: -12px; }
@@ -251,14 +251,14 @@
 
   /* v5 */
   .brand .sig { font-family: Georgia, 'Times New Roman', Times, serif; font-style: italic;
-    font-weight: 400; font-size: 12px; letter-spacing: .3px; text-align: left; margin-top: 1px; opacity: .95; }
+    font-weight: 400; font-size: 12px; letter-spacing: .3px; text-align: left; margin-top: 6px; opacity: .95; }
   .mixer, .fader, .strip .val, .tone { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .strip .name { -webkit-user-select: text; user-select: text; }
   .fader, .fader * { -webkit-user-drag: none; }
   .strip { padding-bottom: 5px; }
-  .tone { margin-bottom: -4px; }
+  .tone { margin-bottom: -4px; margin-top: -2px; }
   .tone .maptag { min-height: 0; }
-  .strip .val { font-size: 11px; line-height: 1; margin-bottom: -6px; }
+  .strip .val { font-size: 11px; line-height: 1; margin-bottom: -4px; }
   .testbtn { width: 92%; margin-top: auto; padding: 3px 0; }
   .localtag { min-height: 14px; line-height: 14px; }
   .strip { padding-bottom: 9px; }
@@ -271,16 +271,14 @@
   .perflabel { position: absolute; left: 0; top: -12px; font-size: 9px; color: var(--dim); letter-spacing: .6px; white-space: nowrap; line-height: 1; }
   .topbox { padding-top: 16px; }
   .topbox .panicwrap { min-width: 215px; align-items: flex-end; flex: none; }
-  .topbox { flex-wrap: nowrap; overflow-x: auto; }
-  .topbox > .perf, .topbox .chipblock { flex: none; }
-  .topbox .chips { flex-wrap: nowrap; }
-  .brand > div:first-child { display: inline-block; transform: scaleY(1.22); transform-origin: top right; }
+  .brand > div:first-child { display: inline-block; transform: scaleY(1.35); transform-origin: top right; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <!-- Top: performance, strips, panic -->
   <div class="card topbox">
+    <div class="brand" aria-hidden="true"><div>YAMAHA MX88 ROUTER</div><div class="sig">by Ilko Iliev</div></div>
     <div class="perf">
       <button id="perfDown10" title="Back 10">−10</button><button id="perfDown" title="Previous performance">−</button>
       <span class="perflabel">PERFORMANCE NUMBER</span>
@@ -291,7 +289,7 @@
       <div class="chiprow"><span class="cl" title="Show strips">SHOW<br>TRACKS</span><div class="chips" id="showChips"></div></div>
       <div class="chiprow"><span class="cl" title="Channels the keyboard plays itself (no copied notes)">KEYBOARD<br>PLAYS</span><div class="chips" id="localChips"></div></div>
     </div>
-    <div class="panicwrap"><div class="brand" aria-hidden="true"><div>YAMAHA MX88 ROUTER</div><div class="sig">by Ilko Iliev</div></div><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
+    <div class="panicwrap"><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
   </div>
 
   <!-- Mixer -->
@@ -634,7 +632,7 @@
     [...text].forEach((ch, n) => {
       const on = SEGS[ch] || '';
       out += `<g transform="translate(${n * W + 2 + slant},0) skewX(-9)">`;
-      for (const sg of 'abcdefg') out += `<polygon points="${shape[sg]}" fill="${on.includes(sg) ? '#ff0050' : '#2a0614'}"${on.includes(sg) ? ' style="filter:drop-shadow(0 0 2px #ff0050)"' : ''}/>`;
+      for (const sg of 'abcdefg') out += `<polygon points="${shape[sg]}" fill="${on.includes(sg) ? '#ff0040' : '#2a0612'}"${on.includes(sg) ? ' style="filter:drop-shadow(0 0 3px #ff0040)"' : ''}/>`;
       out += '</g>';
     });
     return out + '</svg>';
