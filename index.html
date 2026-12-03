@@ -228,6 +228,18 @@
   .learnbar .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
   .learnbar .presets select { width: 220px; }
   .learnbar .msgs { flex-basis: 100%; }
+  .pair { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; margin-bottom: 12px; }
+  .pair > .card { margin-bottom: 0; }
+  .eqcard { flex: 0 1 430px; display: flex; align-items: center; }
+  .eqcard .eq { display: flex; align-items: center; gap: 12px; width: 100%; }
+  .eqcard .eqrow { grid-template-columns: auto 1fr 44px; gap: 8px; flex: 1 1 0; min-width: 0; }
+  .eqcard .eqrow span.n { white-space: nowrap; font-size: 12px; }
+  .eqcard .eqrow output { font-size: 12px; }
+  .pair .learnbar { flex: 1 1 560px; gap: 8px; }
+  .pair .learnbar .presets { margin-left: 0; gap: 5px; }
+  .pair .learnbar .presets select { width: 150px; }
+  .pair .learnbar button { padding: 8px 9px; }
+  .eqcard { flex-basis: 400px !important; }
 </style>
 </head>
 <body>
@@ -251,8 +263,9 @@
     <div class="mixer" id="mixer"></div>
   </div>
 
+  <div class="pair">
   <!-- EQ -->
-  <div class="card">
+  <div class="card eqcard">
     <div class="eq">
       <div class="eqrow"><span class="n">EQ Low</span><input type="range" id="eqLow" min="-12" max="12" step="1" value="0" aria-label="Master EQ low gain"><output id="eqLowV">0 dB</output></div>
       <div class="eqrow"><span class="n">EQ High</span><input type="range" id="eqHigh" min="-12" max="12" step="1" value="0" aria-label="Master EQ high gain"><output id="eqHighV">0 dB</output></div>
@@ -274,6 +287,8 @@
       <button id="presetImport">Import</button>
     </div>
     <div class="msgs"><span id="learnMsg" class="hint"></span> <span class="hint" id="presetMsg"></span></div>
+  </div>
+
   </div>
 
   <!-- Ports -->
