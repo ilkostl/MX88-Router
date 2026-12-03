@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>MX88 Router</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap">
 <style>
   :root {
     --bg: #15171b;
@@ -176,7 +178,7 @@
 
   /* strip colour */
   .strip { border-top: 4px solid var(--sc, var(--line)); }
-  .strip[style*="--sc"] { background: linear-gradient(to bottom, color-mix(in srgb, var(--sc) 16%, var(--panel2)), var(--panel2) 45%); }
+  .strip[style*="--sc"] { background: linear-gradient(to bottom, color-mix(in srgb, var(--sc) 16%, var(--panel2)), var(--panel2) 60%); }
   .strip[style*="--sc"] .name { background: color-mix(in srgb, var(--sc) 30%, #16181d); }
   .swatch { width: 18px; height: 18px; padding: 0; border-radius: 5px; border: 1px solid #555; background: var(--sc, transparent);
     background-image: var(--none, none); }
@@ -247,6 +249,23 @@
   .presetcard .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .presetcard .plabel { font-size: 11px; color: var(--dim); letter-spacing: .6px; margin-right: 4px; }
   .presetcard select { width: 220px; }
+
+  /* v5 */
+  .brand .sig { font-family: 'Caveat', 'Snell Roundhand', 'Bradley Hand', 'Segoe Script', 'Times New Roman', serif; font-style: italic;
+    font-weight: 500; font-size: 13px; letter-spacing: .3px; text-align: left; margin-top: 1px; opacity: .95; }
+  .mixer, .fader, .strip .val, .tone { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .strip .name { -webkit-user-select: text; user-select: text; }
+  .fader, .fader * { -webkit-user-drag: none; }
+  .strip { padding-bottom: 5px; }
+  .tone { margin-bottom: -4px; }
+  .tone .maptag { min-height: 0; }
+  .strip .val { font-size: 11px; line-height: 1; margin-bottom: -6px; }
+  .testbtn { width: 92%; margin-top: auto; padding: 3px 0; }
+  .localtag { min-height: 0; }
+  .io select.on { color: var(--accent); }
+  .numdialog { width: min(300px, 100%); }
+  .numdialog input { width: 100%; font: inherit; font-size: 20px; padding: 8px 10px; color: var(--text); background: #101215;
+    border: 1px solid var(--line); border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -262,7 +281,7 @@
       <div class="chiprow"><span class="cl" title="Show strips">SHOW<br>TRACKS</span><div class="chips" id="showChips"></div></div>
       <div class="chiprow"><span class="cl" title="Channels the keyboard plays itself (no copied notes)">KEYBOARD<br>PLAYS</span><div class="chips" id="localChips"></div></div>
     </div>
-    <div class="panicwrap"><div class="brand" aria-hidden="true">YAMAHA MX88 ROUTER</div><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
+    <div class="panicwrap"><div class="brand" aria-hidden="true"><div>YAMAHA MX88 ROUTER</div><div class="sig">by Ilko Iliev</div></div><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
   </div>
 
   <!-- Mixer -->
@@ -338,6 +357,14 @@
 </div>
 
 <div class="palette hidden" id="palette"></div>
+<div class="overlay hidden" id="numBox">
+  <div class="dialog numdialog">
+    <h2 id="numTitle"></h2>
+    <div class="note" style="margin:0 0 8px">Value <span id="numRange"></span> (0 = the sound's own setting)</div>
+    <input type="number" id="numInput" inputmode="numeric">
+    <div class="row"><button id="numCancel">Cancel</button><button id="numOk">OK</button></div>
+  </div>
+</div>
 <div class="overlay hidden" id="dlg">
   <div class="dialog">
     <h2 id="dlgTitle"></h2>
@@ -369,9 +396,13 @@
   const STATE_KEY = 'mx88router.state.v2', PRESETS_KEY = 'mx88router.presets.v2',
         MAP_KEY = 'mx88router.map.v1', CTL_KEY = 'mx88router.ctl.v1';
 
+  // colours from the first palette, moved to their richer versions
+  const OLD_COLORS = { '#8c5b5b': '#994d4d', '#8f6a4f': '#99664d', '#88794f': '#998c4d', '#6e8352': '#6c994d', '#55836a': '#4d997f',
+    '#4f7d82': '#4d9299', '#52698f': '#4d6099', '#625d8f': '#5a4d99', '#7a5a8a': '#7d4d99', '#8a5876': '#994d8c', '#6e737d': '#6c7484' };
+
   // ---------- State ----------
   function defaultStrip(i) {
-    return { name: i === 0 ? 'PIANO' : i === 1 ? 'BASS' : '', inCh: 0, ch: i, color: '', visible: i < 8, vol: 100, tone: 64, mute: false, solo: false };
+    return { name: i === 0 ? 'PIANO' : i === 1 ? 'BASS' : '', inCh: 0, ch: i, tr: 0, color: '', visible: i < 8, vol: 100, tone: 64, mute: false, solo: false };
   }
   function defaultState() {
     return { perf: null, local: [0, 1], strips: Array.from({ length: N }, (_, i) => defaultStrip(i)) };
@@ -390,7 +421,8 @@
           name: typeof x.name === 'string' ? x.name.slice(0, 12) : def.name,
           inCh: clamp(x.inCh, -1, 16, oldSrc),
           ch: clamp(x.ch, 0, 15, def.ch),
-          color: typeof x.color === 'string' && /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '',
+          color: typeof x.color === 'string' && /^#[0-9a-f]{6}$/i.test(x.color) ? (OLD_COLORS[x.color.toLowerCase()] || x.color) : '',
+          tr: clamp(x.tr, -12, 12, 0),
           visible: typeof x.visible === 'boolean' ? x.visible : def.visible,
           vol: clamp(x.vol, 0, 127, def.vol),
           tone: clamp(x.tone, 0, 127, def.tone),
@@ -446,16 +478,19 @@
   const hears = (s, c) => s.inCh === 16 || s.inCh === c;   // 16 = Omni, -1 = None
   const copies = (s, c) => hears(s, c) && !isLocal(s.ch) && s.ch !== c;
   // Out channels that should get new notes arriving on channel c
-  function noteTargets(c) {
-    const set = new Set();
-    state.strips.forEach((s, i) => { if (copies(s, c) && !silenced(i)) set.add(s.ch); });
-    return set;
+  function noteTargets(c) {   // unique [outChannel, transpose] pairs
+    const seen = new Set(), list = [];
+    state.strips.forEach((s, i) => {
+      const k = s.ch + ':' + s.tr;
+      if (copies(s, c) && !silenced(i) && !seen.has(k)) { seen.add(k); list.push([s.ch, s.tr]); }
+    });
+    return list;
   }
   // Out channels that get controllers (sustain, wheels) from channel c: muted ones too, so they release properly
   function ctlTargets(c) {
     const set = new Set();
     state.strips.forEach(s => { if (copies(s, c)) set.add(s.ch); });
-    for (const [k, chs] of held) if (k.startsWith(c + ':')) for (const x of chs) set.add(x);
+    for (const [k, pairs] of held) if (k.startsWith(c + ':')) for (const [x] of pairs) set.add(x);
     return set;
   }
   // "inChannel:note" -> Set of out channels it was sent to, so the note-off always finds it
@@ -512,6 +547,12 @@
     scheduleRead('channel change');
   }
 
+  function setTranspose(i, t) {
+    state.strips[i].tr = t;
+    renderStripMeta(i);
+    log(`Strip ${i + 1} transpose ${t > 0 ? '+' : ''}${t}`);
+    saveState();
+  }
   function setInChannel(i, c) {
     state.strips[i].inCh = c;
     renderStripMeta(i);
@@ -520,8 +561,8 @@
   }
 
   // ---------- Colour palette (soft, muted shades) ----------
-  const COLORS = ['', '#8c5b5b', '#8f6a4f', '#88794f', '#6e8352', '#55836a', '#4f7d82', '#52698f',
-                  '#625d8f', '#7a5a8a', '#8a5876', '#6e737d'];
+  const COLORS = ['', '#994d4d', '#99664d', '#997a4d', '#998c4d', '#8c994d', '#6c994d', '#4d995a',
+                  '#4d997f', '#4d9299', '#4d7999', '#4d6099', '#5a4d99', '#7d4d99', '#994d8c', '#6c7484'];
   let paletteFor = -1;
   function openPalette(i, anchor) {
     const pal = $('palette');
@@ -552,15 +593,16 @@
   const SEGS = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg',
                  '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g' };
   function segSVG(text) {
-    const W = 34, H = 56, t = 6;
-    // segment polygons for one digit
-    const hz = (x, y) => `${x + t / 2},${y} ${x + t},${y - t / 2} ${x + 22 - t},${y - t / 2} ${x + 22 - t / 2},${y} ${x + 22 - t},${y + t / 2} ${x + t},${y + t / 2}`;
-    const vt = (x, y) => `${x},${y + t / 2} ${x + t / 2},${y + t} ${x + t / 2},${y + 22 - t} ${x},${y + 22 - t / 2} ${x - t / 2},${y + 22 - t} ${x - t / 2},${y + t}`;
-    const shape = { a: hz(6, 4), g: hz(6, 28), d: hz(6, 52), f: vt(6, 4), b: vt(28, 4), e: vt(6, 28), c: vt(28, 28) };
-    let out = `<svg viewBox="0 0 ${W * text.length} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-    [...text].forEach((ch, k) => {
+    // Slanted segments with small gaps, like the MX88's own display
+    const W = 34, H = 56, t = 5.5, g = 1, L = 22, h = t / 2;
+    const hz = (x, y) => `${x + g},${y} ${x + g + h},${y - h} ${x + L - g - h},${y - h} ${x + L - g},${y} ${x + L - g - h},${y + h} ${x + g + h},${y + h}`;
+    const vt = (x, y) => `${x},${y + g} ${x + h},${y + g + h} ${x + h},${y + L - g - h} ${x},${y + L - g} ${x - h},${y + L - g - h} ${x - h},${y + g + h}`;
+    const shape = { a: hz(6, 5), g: hz(6, 27), d: hz(6, 49), f: vt(6, 5), b: vt(28, 5), e: vt(6, 27), c: vt(28, 27) };
+    const k = Math.tan(9 * Math.PI / 180), slant = k * H;
+    let out = `<svg viewBox="0 0 ${W * text.length + slant} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+    [...text].forEach((ch, n) => {
       const on = SEGS[ch] || '';
-      out += `<g transform="translate(${k * W + 2},0)">`;
+      out += `<g transform="translate(${n * W + 2 + slant},0) skewX(-9)">`;
       for (const sg of 'abcdefg') out += `<polygon points="${shape[sg]}" fill="${on.includes(sg) ? '#ff2a1f' : '#2a0b09'}"${on.includes(sg) ? ' style="filter:drop-shadow(0 0 2px #ff2a1f)"' : ''}/>`;
       out += '</g>';
     });
@@ -597,6 +639,26 @@
     renderPerf();
   }
 
+  // ---------- Small number entry box (works where prompt() doesn't) ----------
+  function askNumber(title, value, min, max, done) {
+    const box = $('numBox'), inp = $('numInput');
+    $('numTitle').textContent = title;
+    $('numRange').textContent = `${min} to +${max}`;
+    inp.min = min; inp.max = max; inp.value = value;
+    box.classList.remove('hidden');
+    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    const finish = ok => {
+      box.classList.add('hidden');
+      $('numOk').onclick = $('numCancel').onclick = inp.onkeydown = null;
+      if (!ok) return;
+      const n = parseInt(inp.value, 10);
+      if (!Number.isNaN(n)) done(Math.max(min, Math.min(max, n)));
+    };
+    $('numOk').onclick = () => finish(true);
+    $('numCancel').onclick = () => finish(false);
+    inp.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
+  }
+
   // ---------- Custom fader ----------
   function makeFader(i) {
     const el = document.createElement('div');
@@ -629,7 +691,7 @@
       if (e.key === 'ArrowUp') { setVolume(i, Math.min(127, v + step), 'ui'); e.preventDefault(); e.stopPropagation(); }
       if (e.key === 'ArrowDown') { setVolume(i, Math.max(0, v - step), 'ui'); e.preventDefault(); e.stopPropagation(); }
     });
-    el.addEventListener('dblclick', () => { if (!learning) setVolume(i, 100, 'ui'); });
+
     return el;
   }
 
@@ -675,12 +737,42 @@
       const outRow = document.createElement('div'); outRow.className = 'io';
       const outL = document.createElement('span'); outL.textContent = 'OUT'; outRow.append(outL, chsel);
 
+      const trsel = document.createElement('select'); trsel.className = 'chsel';
+      for (let t = 12; t >= -12; t--) { const o = document.createElement('option'); o.value = t; o.textContent = t > 0 ? '+' + t : String(t); trsel.append(o); }
+      trsel.setAttribute('aria-label', 'Strip ' + (i + 1) + ' transpose in semitones');
+      trsel.addEventListener('change', () => setTranspose(i, +trsel.value));
+      const trRow = document.createElement('div'); trRow.className = 'io';
+      const trL = document.createElement('span'); trL.textContent = 'TRN'; trL.title = 'Transpose (semitones)'; trRow.append(trL, trsel);
+
       const toneBox = document.createElement('div'); toneBox.className = 'tone';
       const tl = document.createElement('label'); tl.textContent = 'Tone';
       const tk = document.createElement('input'); tk.type = 'range'; tk.min = 0; tk.max = 127;
       tk.dataset.target = 'tone:' + i; tk.setAttribute('aria-label', 'Strip ' + (i + 1) + ' tone');
       tk.addEventListener('input', () => setTone(i, +tk.value, 'ui'));
       tk.addEventListener('dblclick', () => { if (!learning) setTone(i, 64, 'ui'); });
+      {
+        let lastTap = 0, holdTimer = null, x0 = 0, y0 = 0, v0 = 64;
+        const cancel = () => { clearTimeout(holdTimer); holdTimer = null; };
+        tk.addEventListener('pointerdown', e => {
+          if (learning) return;
+          x0 = e.clientX; y0 = e.clientY; v0 = state.strips[i].tone;
+          cancel();
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            setTone(i, v0, 'ui');   // undo any jump caused by the press itself
+            askNumber(`Tone, strip ${i + 1}`, v0 - 64, -64, 63, n => setTone(i, n + 64, 'ui'));
+          }, 600);
+        });
+        tk.addEventListener('pointermove', e => { if (holdTimer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) cancel(); });
+        tk.addEventListener('pointercancel', cancel);
+        tk.addEventListener('pointerup', e => {
+          cancel();
+          if (learning || e.pointerType === 'mouse') return;   // mice use dblclick
+          const now = Date.now();
+          if (now - lastTap < 350) { setTone(i, 64, 'ui'); lastTap = 0; } else lastTap = now;
+        });
+        tk.addEventListener('contextmenu', e => e.preventDefault());
+      }
       const tv = document.createElement('div'); tv.className = 'tv';
       toneBox.append(tl, tk, tv, tagFor('tone:' + i));
 
@@ -700,9 +792,9 @@
       const tb = document.createElement('button'); tb.className = 'testbtn'; tb.textContent = 'Test';
       tb.addEventListener('click', () => testNote(i));
 
-      strip.append(top, name, inRow, outRow, toneBox, val, fader, tagFor('vol:' + i), btns, tags, localTag, tb);
+      strip.append(top, name, inRow, outRow, trRow, toneBox, val, fader, tagFor('vol:' + i), btns, tags, localTag, tb);
       mixer.append(strip);
-      ui[i] = { strip, name, insel, chsel, sw, tk, tv, val, fader, mb, sb, localTag };
+      ui[i] = { strip, name, insel, chsel, trsel, sw, tk, tv, val, fader, mb, sb, localTag };
     }
   }
 
@@ -735,7 +827,8 @@
   }
   function renderStripMeta(i) {
     const s = state.strips[i];
-    ui[i].name.value = s.name; ui[i].chsel.value = s.ch; ui[i].insel.value = s.inCh;
+    ui[i].name.value = s.name; ui[i].chsel.value = s.ch; ui[i].insel.value = s.inCh; ui[i].trsel.value = s.tr;
+    ui[i].trsel.classList.toggle('on', s.tr !== 0);
     ui[i].localTag.textContent = isLocal(s.ch) ? 'keyboard' : s.inCh === -1 ? 'no input' : '';
     if (s.color) ui[i].strip.style.setProperty('--sc', s.color); else ui[i].strip.style.removeProperty('--sc');
     ui[i].sw.classList.toggle('none', !s.color);
@@ -852,15 +945,19 @@
     if (type !== 0xD0 && type !== 0xA0) log('in  ' + describe(d));
     const off = note => {
       const k = ch + ':' + note, chs = held.get(k);
-      if (chs) { for (const c of chs) send([0x80 | c, note, 0]); held.delete(k); }
+      if (chs) { for (const [c, n] of chs) send([0x80 | c, n, 0]); held.delete(k); }
     };
     switch (type) {
       case 0x90:
         if (d[2] > 0) {
           off(d[1]);   // retrigger: release the previous copy first
-          const t = noteTargets(ch);
-          for (const c of t) send([0x90 | c, d[1], d[2]]);
-          if (t.size) held.set(ch + ':' + d[1], t);
+          const sent = [];
+          for (const [c, tr] of noteTargets(ch)) {
+            const n = d[1] + tr;
+            if (n < 0 || n > 127) continue;
+            send([0x90 | c, n, d[2]]); sent.push([c, n]);
+          }
+          if (sent.length) held.set(ch + ':' + d[1], sent);
         } else off(d[1]);
         break;
       case 0x80: off(d[1]); break;
