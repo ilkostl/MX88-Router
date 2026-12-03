@@ -212,7 +212,7 @@
   /* layout v4 */
   .topbox { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 12px; }
   .topbox .panicwrap { align-self: stretch; justify-content: space-between; align-items: stretch; gap: 4px; position: relative; }
-  .brand { font-size: 13px; font-weight: 900; letter-spacing: 2.5px; line-height: 1; text-align: right; color: #fff; opacity: .35;
+  .brand { font-size: 13px; font-weight: 900; letter-spacing: 2.5px; line-height: 1; text-align: right; color: #fff; opacity: .6;
     margin-top: 2px; margin-right: -2.5px; pointer-events: none; white-space: nowrap; }
   .topbox .panic { padding: 6px 18px; margin-bottom: 3px; }
   .topbox .panicwrap .maptag { position: absolute; left: 0; right: 0; bottom: -12px; }
@@ -223,7 +223,8 @@
   .topbox .chip { min-width: 30px; padding: 4px 0; }
   .topbox .panicwrap { margin-left: auto; }
   .compact .row > button { padding: 8px 12px; }
-  .compact .status { padding: 4px 10px; font-size: 12px; align-self: center; }
+  .portfoot { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .compact .status { padding: 2px 9px; font-size: 11px; }
   .learnbar .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
   .learnbar .presets select { width: 220px; }
   .learnbar .msgs { flex-basis: 100%; }
@@ -267,9 +268,8 @@
       <div class="grow"><label class="f">Controllers (optional)</label><div class="ddwrap"><button id="ctlBtn" class="ddbtn" aria-haspopup="true">— none —</button><div class="ctllist ddpanel hidden" id="ctlList"></div></div></div>
       <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read</button>
       <button id="syncBtn" title="Send every fader and Tone position to the keyboard">Send</button>
-      <div id="status" class="status">Starting…</div>
     </div>
-    <div style="margin-top:8px"><label class="check"><input type="checkbox" id="autoRead" checked> Read volumes automatically when the performance changes</label></div>
+    <div class="portfoot"><div id="status" class="status">Starting…</div><label class="check"><input type="checkbox" id="autoRead" checked> Read volumes automatically when the performance changes</label></div>
   </div>
 
   <!-- Learn + presets -->
