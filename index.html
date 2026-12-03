@@ -211,8 +211,11 @@
 
   /* layout v4 */
   .topbox { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 12px; }
-  .brand { position: absolute; right: 128px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 900; letter-spacing: 3px;
-    color: #fff; opacity: .12; pointer-events: none; white-space: nowrap; }
+  .topbox .panicwrap { align-self: stretch; justify-content: space-between; align-items: stretch; gap: 4px; position: relative; }
+  .brand { font-size: 13px; font-weight: 900; letter-spacing: 2.5px; line-height: 1; text-align: right; color: #fff; opacity: .35;
+    margin-top: 2px; margin-right: -2.5px; pointer-events: none; white-space: nowrap; }
+  .topbox .panic { padding: 6px 18px; margin-bottom: 3px; }
+  .topbox .panicwrap .maptag { position: absolute; left: 0; right: 0; bottom: -12px; }
   .chipblock { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
   .chiprow { display: flex; align-items: center; gap: 6px; }
   .chiprow .cl { font-size: 9px; color: var(--dim); letter-spacing: .6px; width: 30px; flex: none; }
@@ -230,7 +233,6 @@
 <div class="wrap">
   <!-- Top: performance, strips, panic -->
   <div class="card topbox">
-    <div class="brand" aria-hidden="true">MX88 ROUTER</div>
     <div class="perf">
       <button id="perfDown10" title="Back 10">−10</button><button id="perfDown" title="Previous performance">−</button>
       <div class="seg" id="perfSeg" title="Tap to type a performance number" role="button" aria-label="Performance number"></div>
@@ -240,7 +242,7 @@
       <div class="chiprow"><span class="cl" title="Show strips">SHOW</span><div class="chips" id="showChips"></div></div>
       <div class="chiprow"><span class="cl" title="Channels the keyboard plays itself (no copied notes)">KBD</span><div class="chips" id="localChips"></div></div>
     </div>
-    <div class="panicwrap"><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
+    <div class="panicwrap"><div class="brand" aria-hidden="true">MX88 ROUTER</div><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
   </div>
 
   <!-- Mixer -->
