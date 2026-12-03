@@ -200,7 +200,14 @@
   .seg svg { height: 30px; width: auto; }
 
   /* controllers list */
-  .ctllist { display: flex; flex-wrap: wrap; gap: 4px 14px; min-height: 38px; align-items: center; }
+  .ddwrap { position: relative; }
+  .ddbtn { width: 100%; text-align: left; padding-right: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+  .ddbtn::after { content: ""; position: absolute; right: 12px; top: 50%; margin-top: -3px; border: 5px solid transparent; border-top-color: var(--dim); }
+  .ddpanel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 15; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 24px rgba(0,0,0,.5); min-width: 200px; }
+  .ddpanel.hidden { display: none; }
+  .ddpanel .check { padding: 8px 6px; border-radius: 6px; color: var(--text); }
+  .ddpanel .check:hover { background: #2e333d; }
 </style>
 </head>
 <body>
@@ -215,7 +222,7 @@
     <div class="row">
       <div class="grow"><label class="f" for="inSel">From keyboard (MIDI in)</label><select id="inSel"></select></div>
       <div class="grow"><label class="f" for="outSel">To keyboard (MIDI out)</label><select id="outSel"></select></div>
-      <div class="grow"><label class="f">Controllers (optional)</label><div class="ctllist" id="ctlList"><span class="hint">none connected</span></div></div>
+      <div class="grow"><label class="f">Controllers (optional)</label><div class="ddwrap"><button id="ctlBtn" class="ddbtn" aria-haspopup="true">— none —</button><div class="ctllist ddpanel hidden" id="ctlList"></div></div></div>
       <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read from keyboard</button>
       <button id="syncBtn" title="Send every fader and Tone position to the keyboard">Send to keyboard</button>
     </div>
@@ -948,6 +955,8 @@
   }
   function renderCtlList() {
     const box = $('ctlList'); box.innerHTML = '';
+    const names = [...ctls.values()].map(c => c.name);
+    $('ctlBtn').textContent = names.length === 0 ? '— none —' : names.length === 1 ? names[0] : `${names.length} controllers`;
     if (!access) { box.innerHTML = '<span class="hint">none connected</span>'; return; }
     let any = false;
     for (const p of access.inputs.values()) {
@@ -1131,6 +1140,8 @@
     $('syncBtn').addEventListener('click', sendAll);
     $('readBtn').addEventListener('click', () => readFromKeyboard('button'));
     $('learnBtn').addEventListener('click', () => setLearning(!learning));
+    $('ctlBtn').addEventListener('click', () => $('ctlList').classList.toggle('hidden'));
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('.ddwrap')) $('ctlList').classList.add('hidden'); });
     $('clearMapBtn').addEventListener('click', () => {
       if (!confirm('Remove all controller links?')) return;
       mapping = {}; saveMapping(); renderTags(); log('All controller links cleared'); setLearning(true);
