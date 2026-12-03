@@ -218,10 +218,11 @@
   .topbox .panicwrap .maptag { position: absolute; left: 0; right: 0; bottom: -12px; }
   .chipblock { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
   .chiprow { display: flex; align-items: center; gap: 6px; }
-  .chiprow .cl { font-size: 9px; color: var(--dim); letter-spacing: .6px; width: 30px; flex: none; }
+  .chiprow .cl { font-size: 9px; line-height: 1.15; color: var(--dim); letter-spacing: .6px; width: 62px; flex: none; }
   .topbox .chips { gap: 4px; }
   .topbox .chip { min-width: 30px; padding: 4px 0; }
   .topbox .panicwrap { margin-left: auto; }
+  .topbox .perf button { width: 40px; min-width: 40px; padding: 8px 0; text-align: center; }
   .compact .row > button { padding: 8px 12px; }
   .portfoot { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .compact .status { padding: 2px 9px; font-size: 11px; }
@@ -258,8 +259,8 @@
       <button id="perfUp" title="Next performance">+</button><button id="perfUp10" title="Forward 10">+10</button>
     </div>
     <div class="chipblock">
-      <div class="chiprow"><span class="cl" title="Show strips">SHOW</span><div class="chips" id="showChips"></div></div>
-      <div class="chiprow"><span class="cl" title="Channels the keyboard plays itself (no copied notes)">KBD</span><div class="chips" id="localChips"></div></div>
+      <div class="chiprow"><span class="cl" title="Show strips">SHOW<br>TRACKS</span><div class="chips" id="showChips"></div></div>
+      <div class="chiprow"><span class="cl" title="Channels the keyboard plays itself (no copied notes)">KEYBOARD<br>PLAYS</span><div class="chips" id="localChips"></div></div>
     </div>
     <div class="panicwrap"><div class="brand" aria-hidden="true">YAMAHA MX88 ROUTER</div><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
   </div>
