@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MX88 Router Test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MX88 Router</title>
 <style>
   :root {
     --bg: #15171b;
@@ -13,165 +14,242 @@
     --text: #e9eaee;
     --dim: #8d93a0;
     --accent: #f2a427;
+    --blue: #6cb6ff;
     --mute: #ff4d55;
+    --solo: #ffd23f;
     --ok: #3fb950;
     --err: #ff6b6b;
   }
   * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
+    margin: 0; color: var(--text);
     font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    padding: 20px 16px 40px;
+    padding: 14px 16px 40px;
+    -webkit-tap-highlight-color: transparent;
   }
-  .wrap { max-width: 1000px; margin: 0 auto; }
-  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
   h1 small { color: var(--dim); font-weight: 400; font-size: 13px; margin-left: 8px; }
   .status { padding: 6px 12px; border-radius: 999px; background: var(--panel2); color: var(--dim); font-size: 13px; }
   .status.ok { color: var(--ok); }
   .status.err { color: var(--err); }
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
-  .ports { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
-  @media (max-width: 680px) { .ports { grid-template-columns: 1fr; } }
-  label.f { display: block; font-size: 12px; color: var(--dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .6px; }
-  select, button {
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .grow { flex: 1 1 180px; min-width: 0; }
+  label.f { display: block; font-size: 11px; color: var(--dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .6px; }
+  select, button, input[type=text] {
     font: inherit; color: var(--text); background: var(--panel2);
     border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
   }
   select { width: 100%; }
-  button { cursor: pointer; }
+  button { cursor: pointer; touch-action: manipulation; }
   button:hover { border-color: #4a5060; }
+  .hint { color: var(--dim); font-size: 12px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); font-size: 13px; cursor: pointer; }
+  .check input { accent-color: var(--accent); }
 
-  .mixer { display: grid; grid-template-columns: repeat(8, minmax(84px, 1fr)); gap: 10px; overflow-x: auto; }
+  /* chips (visible strips, local channels) */
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    min-width: 34px; padding: 5px 0; text-align: center; font-size: 12px; font-weight: 600;
+    border-radius: 6px; background: var(--panel2); color: var(--dim); border: 1px solid var(--line);
+  }
+  .chip.on { background: #3a2c12; color: var(--accent); border-color: var(--accent); }
+  .chip.local.on { background: #13324f; color: var(--blue); border-color: var(--blue); }
+  .setgrid { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; }
+  @media (max-width: 700px) { .setgrid { grid-template-columns: 1fr; } }
+
+  /* mixer */
+  .mixer {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(78px, 1fr);
+    gap: 6px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch;
+  }
   .strip {
     background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
-    padding: 10px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 84px;
+    padding: 6px 5px 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0;
   }
-  .strip .ch { font-weight: 700; font-size: 15px; }
-  .strip .name { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; height: 14px; }
+  .strip.dimmed { opacity: .55; }
+  .strip .top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .strip .num { font-weight: 700; font-size: 13px; color: var(--dim); padding-left: 3px; }
+  .hidebtn { padding: 0 7px; font-size: 14px; line-height: 20px; color: var(--dim); background: transparent; border: none; }
+  .strip .name {
+    width: 100%; padding: 5px 4px; font-size: 12px; font-weight: 700; text-align: center;
+    background: #16181d; border-radius: 6px; letter-spacing: .3px;
+  }
+  .strip .chsel { padding: 4px 2px; font-size: 12px; text-align: center; text-align-last: center; }
+  .tone { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .tone label { font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
+  .tone input { width: 92%; accent-color: var(--blue); margin: 2px 0; }
+  .tone .tv { font-size: 10px; color: var(--blue); font-variant-numeric: tabular-nums; }
   .strip .val { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--accent); }
-  input[type=range].fader {
-    writing-mode: vertical-lr; direction: rtl;
-    width: 34px; height: 190px; accent-color: var(--accent); cursor: pointer;
-  }
-  .mutebtn {
-    width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 12px; letter-spacing: .6px;
-  }
-  .led { width: 10px; height: 10px; border-radius: 50%; background: #3a2124; box-shadow: inset 0 0 2px #000; }
-  .mutebtn.on { border-color: var(--mute); color: var(--mute); }
-  .mutebtn.on .led { background: var(--mute); box-shadow: 0 0 8px var(--mute); }
-  .volonly { font-size: 11px; color: var(--dim); height: 34px; display: flex; align-items: center; text-align: center; }
-  .testbtn { font-size: 11px; padding: 4px 8px; color: var(--dim); }
-  .tone { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; }
-  .tone label { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
-  .tone input { width: 72px; accent-color: #6cb6ff; }
-  .tone .tv { font-size: 11px; color: #6cb6ff; font-variant-numeric: tabular-nums; }
 
-  .eq { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; align-items: center; }
-  .eqrow { display: grid; grid-template-columns: 90px 1fr 60px; gap: 10px; align-items: center; }
-  .eqrow span.n { color: var(--dim); font-size: 13px; }
-  .eqrow input { width: 100%; accent-color: #6cb6ff; }
-  .eqrow output { text-align: right; color: #6cb6ff; font-variant-numeric: tabular-nums; }
-  .note { color: var(--dim); font-size: 12px; margin-top: 10px; }
-  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  .ports { grid-template-columns: 1fr 1fr 1fr auto; }
-  @media (max-width: 820px) { .ports { grid-template-columns: 1fr; } }
+  /* custom fader with rectangular cap */
+  .fader {
+    position: relative; width: 46px; height: 210px; touch-action: none; cursor: ns-resize; outline: none;
+    --p: .787;
+  }
+  .fader .track {
+    position: absolute; left: 50%; top: 14px; bottom: 14px; width: 6px; margin-left: -3px;
+    background: #101215; border-radius: 3px; box-shadow: inset 0 0 2px #000;
+  }
+  .fader .fill {
+    position: absolute; left: 50%; bottom: 14px; width: 6px; margin-left: -3px; border-radius: 3px;
+    height: calc(var(--p) * (100% - 28px)); background: var(--accent);
+  }
+  .fader .ticks {
+    position: absolute; left: 4px; right: 4px; top: 14px; bottom: 14px;
+    background: repeating-linear-gradient(to bottom, #3a3f4b 0 1px, transparent 1px 10%);
+    -webkit-mask: linear-gradient(to right, #000 0 22%, transparent 22% 78%, #000 78%);
+            mask: linear-gradient(to right, #000 0 22%, transparent 22% 78%, #000 78%);
+  }
+  .fader .cap {
+    position: absolute; left: 50%; width: 40px; height: 28px; margin-left: -20px;
+    bottom: calc(var(--p) * (100% - 28px));
+    border-radius: 5px;
+    background: linear-gradient(to bottom, #5b616e, #3b404a 45%, #2b2f37 55%, #474c57);
+    border: 1px solid #1a1c21; box-shadow: 0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .fader .cap::after {
+    content: ""; position: absolute; left: 5px; right: 5px; top: 50%; height: 2px; margin-top: -1px;
+    background: var(--accent); border-radius: 1px;
+  }
+  .fader:focus-visible .cap { outline: 2px solid var(--blue); }
 
+  .btnrow { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .ms {
+    padding: 6px 0; display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-weight: 700; font-size: 11px; letter-spacing: .4px;
+  }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: #3a2124; box-shadow: inset 0 0 2px #000; }
+  .ms.mute.on { border-color: var(--mute); color: var(--mute); }
+  .ms.mute.on .led { background: var(--mute); box-shadow: 0 0 8px var(--mute); }
+  .ms.solo .led { background: #3a3417; }
+  .ms.solo.on { border-color: var(--solo); color: var(--solo); }
+  .ms.solo.on .led { background: var(--solo); box-shadow: 0 0 8px var(--solo); }
+  .testbtn { font-size: 10px; padding: 3px 8px; color: var(--dim); }
+  .localtag { font-size: 9px; color: var(--blue); letter-spacing: .5px; text-transform: uppercase; min-height: 12px; }
+
+  /* learn */
   .learnbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .learnbtn { font-weight: 700; letter-spacing: .6px; }
-  body.learning .learnbtn { background: #13324f; border-color: #6cb6ff; color: #cfe6ff; }
-  .hidden { display: none; }
-  body.learning #clearMapBtn { display: inline-block; }
-  body.learning [data-target] { outline: 2px dashed #6cb6ff; outline-offset: 3px; cursor: crosshair; }
+  body.learning .learnbtn { background: #13324f; border-color: var(--blue); color: #cfe6ff; }
+  .hidden { display: none !important; }
+  body.learning #clearMapBtn { display: inline-block !important; }
+  body.learning [data-target] { outline: 2px dashed var(--blue); outline-offset: 2px; cursor: crosshair; }
   body.learning [data-target].picked { outline: 3px solid var(--accent); }
-  .maptag { font-size: 10px; color: #6cb6ff; min-height: 13px; text-align: center; white-space: nowrap; }
+  .maptag { font-size: 9px; color: var(--blue); min-height: 11px; text-align: center; white-space: nowrap; overflow: hidden; max-width: 100%; }
   .maptag:empty { visibility: hidden; }
   [data-target].got { animation: got .7s ease-out; }
   @keyframes got { from { box-shadow: 0 0 0 6px rgba(108,182,255,.6); } to { box-shadow: 0 0 0 0 rgba(108,182,255,0); } }
-  .panicwrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .autoread { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--dim); font-size: 13px; cursor: pointer; }
-  .autoread input { accent-color: var(--accent); }
   .strip.flash .val { animation: flash .6s ease-out; }
   @keyframes flash { from { color: #fff; text-shadow: 0 0 8px var(--accent); } to { color: var(--accent); text-shadow: none; } }
 
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  /* EQ, panic, monitor */
+  .eq { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; align-items: center; }
+  .eqrow { display: grid; grid-template-columns: 50px 1fr 60px; gap: 10px; align-items: center; }
+  .eqrow span.n { color: var(--dim); font-size: 13px; }
+  .eqrow input { width: 100%; accent-color: var(--blue); }
+  .eqrow output { text-align: right; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .note { color: var(--dim); font-size: 12px; margin-top: 8px; }
   .panic { background: #4a1418; border-color: var(--mute); color: #ffd7d9; font-weight: 700; letter-spacing: 1px; padding: 10px 18px; }
-  .panic:hover { background: #5c181d; }
-  .hint { color: var(--dim); font-size: 12px; }
-
+  .panicwrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .log {
     font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #b9c0cc;
-    background: #101215; border-radius: 8px; padding: 10px; height: 180px; overflow-y: auto; white-space: pre;
+    background: #101215; border-radius: 8px; padding: 10px; height: 160px; overflow-y: auto; white-space: pre;
   }
   details summary { cursor: pointer; color: var(--dim); }
   ol { margin: 6px 0 0 18px; padding: 0; }
   ol li { margin: 3px 0; }
+
+  /* preset dialog */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .dialog { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; width: min(640px, 100%); }
+  .dialog h2 { margin: 0 0 8px; font-size: 16px; }
+  .dialog textarea {
+    width: 100%; height: 220px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+    background: #101215; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+  }
+  .dialog .row { margin-top: 10px; justify-content: flex-end; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>MX88 Router Test <small>channel 1 → channels 3–8</small></h1>
+    <h1>MX88 Router <small id="subtitle">channel 1 → layers</small></h1>
     <div id="status" class="status">Starting…</div>
   </header>
 
+  <!-- Ports -->
   <div class="card">
-    <div class="ports">
-      <div>
-        <label class="f" for="inSel">From keyboard (MIDI in)</label>
-        <select id="inSel"></select>
-      </div>
-      <div>
-        <label class="f" for="outSel">To keyboard (MIDI out)</label>
-        <select id="outSel"></select>
-      </div>
-      <div>
-        <label class="f" for="ctlSel">Controller (optional)</label>
-        <select id="ctlSel"></select>
-      </div>
-      <div class="btns">
-        <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read from keyboard</button>
-        <button id="syncBtn" title="Send the current position of every fader to the keyboard">Send to keyboard</button>
-      </div>
+    <div class="row">
+      <div class="grow"><label class="f" for="inSel">From keyboard (MIDI in)</label><select id="inSel"></select></div>
+      <div class="grow"><label class="f" for="outSel">To keyboard (MIDI out)</label><select id="outSel"></select></div>
+      <div class="grow"><label class="f" for="ctlSel">Controller (optional)</label><select id="ctlSel"></select></div>
+      <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read from keyboard</button>
+      <button id="syncBtn" title="Send every fader and Tone position to the keyboard">Send to keyboard</button>
     </div>
-    <label class="autoread"><input type="checkbox" id="autoRead" checked> Read automatically when I change banks on the keyboard</label>
+    <div style="margin-top:10px"><label class="check"><input type="checkbox" id="autoRead" checked> Read volumes automatically when I change banks on the keyboard</label></div>
   </div>
 
-  <div class="card learnbar">
-    <button id="learnBtn" class="learnbtn">MIDI Learn</button>
-    <span id="learnMsg" class="hint">Pick a controller above, press MIDI Learn, click a fader, knob or button here, then move a control on your controller.</span>
-    <button id="clearMapBtn" class="hidden">Clear all links</button>
+  <!-- Presets -->
+  <div class="card">
+    <div class="row">
+      <div class="grow" style="flex-basis:220px"><label class="f" for="presetSel">Preset</label><select id="presetSel"></select></div>
+      <button id="presetSave">Save</button>
+      <button id="presetSaveAs">Save as…</button>
+      <button id="presetRename">Rename</button>
+      <button id="presetDelete">Delete</button>
+      <button id="presetExport">Export</button>
+      <button id="presetImport">Import</button>
+    </div>
+    <div class="note" id="presetMsg">Presets keep which strips show, their names, MIDI channels, volumes, Tone, mutes and solos.</div>
   </div>
 
+  <!-- Mixer -->
   <div class="card">
     <div class="mixer" id="mixer"></div>
   </div>
 
+  <!-- Strip setup -->
+  <div class="card">
+    <div class="setgrid">
+      <span class="hint">Show strips</span>
+      <div class="chips" id="showChips"></div>
+      <span class="hint">Keyboard plays itself on</span>
+      <div>
+        <div class="chips" id="localChips"></div>
+        <div class="note" style="margin-top:4px">Strips on these channels get volume, Tone, mute and solo, but never copied notes (the keyboard already plays them, like your piano on 1 and split bass on 2).</div>
+      </div>
+      <span class="hint">Listen on channel</span>
+      <div><select id="srcSel" style="width:auto"></select></div>
+    </div>
+  </div>
+
+  <!-- Learn -->
+  <div class="card learnbar">
+    <button id="learnBtn" class="learnbtn">MIDI Learn</button>
+    <span id="learnMsg" class="hint"></span>
+    <button id="clearMapBtn" class="hidden">Clear all links</button>
+  </div>
+
+  <!-- EQ -->
   <div class="card">
     <label class="f">Master EQ (whole keyboard)</label>
     <div class="eq">
-      <div class="eqrow">
-        <span class="n">Low</span>
-        <input type="range" id="eqLow" min="-12" max="12" step="1" value="0" aria-label="Master EQ low gain">
-        <output id="eqLowV">0 dB</output>
-      </div>
-      <div class="eqrow">
-        <span class="n">High</span>
-        <input type="range" id="eqHigh" min="-12" max="12" step="1" value="0" aria-label="Master EQ high gain">
-        <output id="eqHighV">0 dB</output>
-      </div>
+      <div class="eqrow"><span class="n">Low</span><input type="range" id="eqLow" min="-12" max="12" step="1" value="0" aria-label="Master EQ low gain"><output id="eqLowV">0 dB</output></div>
+      <div class="eqrow"><span class="n">High</span><input type="range" id="eqHigh" min="-12" max="12" step="1" value="0" aria-label="Master EQ high gain"><output id="eqHighV">0 dB</output></div>
       <div><button id="eqFlat">Flat</button></div>
     </div>
-    <div class="note">The MX88 has no separate bass/treble per part, so each layer gets a Tone knob (brightness) instead. These two sliders use the keyboard's Master EQ and affect everything, piano and bass included.</div>
+    <div class="note">The MX88 has no separate bass/treble per part, so each strip has a Tone knob (filter brightness). These two sliders use the keyboard's Master EQ and affect everything.</div>
   </div>
 
   <div class="card">
-    <div class="actions">
+    <div class="row" style="align-items:center">
       <div class="panicwrap"><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
-      <span class="hint">Keys 3–8 toggle mutes · Esc = panic · "Test" plays a short C on that channel</span>
+      <span class="hint">Esc = panic · keys 1–9 toggle mutes on strips 1–9 · "Test" plays a short C on that strip's channel</span>
     </div>
   </div>
 
@@ -182,46 +260,86 @@
 
   <div class="card">
     <details>
-      <summary>How to run the test</summary>
+      <summary>How it works</summary>
       <ol>
-        <li>Open this file in <b>Google Chrome</b> (Safari has no Web MIDI). Allow MIDI when Chrome asks.</li>
-        <li>Connect the MX88 to the Mac by USB. Pick it in both boxes above (it usually picks itself).</li>
-        <li>Keep Local Control <b>on</b>. Put your piano on part 1, bass on part 2, and layer sounds on parts 3–8.</li>
-        <li>Press "Test" on strips 3–8 one by one: each should play its own sound.</li>
-        <li>Play the keys: you should hear the piano plus all unmuted layers. Move the faders: each part's volume should follow.</li>
-        <li>Hold a chord with the sustain pedal, mute a layer, release the pedal: that layer should fade away and stay silent.</li>
-        <li>Turn a layer's Tone knob while holding a chord: that layer should get darker or brighter (double-click to reset).</li>
-        <li>Change bank on the keyboard: the faders should jump to that bank's saved part volumes. If they don't, press "Read from keyboard".</li>
-        <li>Controller: plug in your X-Touch Mini, pick it in the "Controller" box, press <b>MIDI Learn</b>, click a fader, Tone knob, mute or Panic, then turn or press the control you want. Press <b>Done</b> when finished. Links are remembered next time.</li>
-        <li>Move the Master EQ sliders: the whole keyboard's lows and highs should change. Chrome must be allowed to use SysEx for this.</li>
+        <li>Open in <b>Google Chrome</b> on a computer, or in a Web MIDI app on the iPad. Allow MIDI and SysEx.</li>
+        <li>Everything you play on the listen channel (1) is copied to every visible, unmuted strip, except strips on channels the keyboard plays itself (1 and 2 by default).</li>
+        <li>Mute stops new notes on that strip; notes already sounding still release normally, so nothing hangs. On keyboard-played channels, mute turns the volume down instead.</li>
+        <li>Solo: when any strip is soloed, only soloed strips play. Hidden strips count as muted.</li>
+        <li>Change a strip's MIDI channel with its CH box. Several strips may share a channel.</li>
+        <li>Presets are stored in this browser on this device. Use Export to keep a backup file or move them to another device, and Import to bring them back.</li>
+        <li>MIDI Learn: pick your controller, press MIDI Learn, click any fader, Tone, Mute, Solo or Panic, then move a control. Press Done when finished.</li>
       </ol>
     </details>
   </div>
 </div>
 
+<div class="overlay hidden" id="dlg">
+  <div class="dialog">
+    <h2 id="dlgTitle"></h2>
+    <div class="note" id="dlgNote" style="margin:0 0 8px"></div>
+    <textarea id="dlgText" spellcheck="false"></textarea>
+    <input type="file" id="dlgFile" accept=".json,application/json,text/plain" class="hidden">
+    <div class="row">
+      <button id="dlgFileBtn" class="hidden">Choose file…</button>
+      <button id="dlgCopy" class="hidden">Copy</button>
+      <button id="dlgDownload" class="hidden">Download file</button>
+      <button id="dlgOk" class="hidden">Import</button>
+      <button id="dlgClose">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
-  const SRC = 0;                         // MIDI channel 1 (0-based)
-  const LAYERS = [2, 3, 4, 5, 6, 7];     // MIDI channels 3–8 (0-based)
-  const NAMES = ['Piano', 'Bass', 'Layer', 'Layer', 'Layer', 'Layer', 'Layer', 'Layer'];
-
+  const N = 16;
   const $ = id => document.getElementById(id);
-  const inSel = $('inSel'), outSel = $('outSel'), statusEl = $('status'), logEl = $('log');
+  const inSel = $('inSel'), outSel = $('outSel'), ctlSel = $('ctlSel'), statusEl = $('status'), logEl = $('log');
 
-  let access = null, input = null, output = null;
-  const muted = new Set();
-  const volume = Array(8).fill(100);
-  const tone = Array(8).fill(64);
-  let sysexOK = false;
-  const muteButtons = {};
-  const ui = [];   // per strip: { strip, fader, val, toneKnob, toneVal }
+  // ---------- Storage helpers (never let storage errors break the page) ----------
+  const store = {
+    get(k, def) { try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+  const STATE_KEY = 'mx88router.state.v2', PRESETS_KEY = 'mx88router.presets.v2',
+        MAP_KEY = 'mx88router.map.v1', CTL_KEY = 'mx88router.ctl.v1';
 
-  // ---------- UI ----------
-  function setStatus(text, kind) {
-    statusEl.textContent = text;
-    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  // ---------- State ----------
+  function defaultStrip(i) {
+    return { name: i === 0 ? 'PIANO' : i === 1 ? 'BASS' : '', ch: i, visible: i < 8, vol: 100, tone: 64, mute: false, solo: false };
   }
+  function defaultState() {
+    return { src: 0, local: [0, 1], strips: Array.from({ length: N }, (_, i) => defaultStrip(i)) };
+  }
+  function normalize(s) {
+    const d = defaultState();
+    if (!s || !Array.isArray(s.strips)) return d;
+    const clamp = (v, lo, hi, def) => Number.isInteger(v) && v >= lo && v <= hi ? v : def;
+    return {
+      src: clamp(s.src, 0, 15, 0),
+      local: Array.isArray(s.local) ? s.local.filter(c => Number.isInteger(c) && c >= 0 && c < 16) : d.local,
+      strips: d.strips.map((def, i) => {
+        const x = s.strips[i] || {};
+        return {
+          name: typeof x.name === 'string' ? x.name.slice(0, 12) : def.name,
+          ch: clamp(x.ch, 0, 15, def.ch),
+          visible: typeof x.visible === 'boolean' ? x.visible : def.visible,
+          vol: clamp(x.vol, 0, 127, def.vol),
+          tone: clamp(x.tone, 0, 127, def.tone),
+          mute: !!x.mute, solo: !!x.solo,
+        };
+      }),
+    };
+  }
+  let state = normalize(store.get(STATE_KEY, null));
+  let saveTimer = null;
+  function saveState() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set(STATE_KEY, state), 250); }
 
+  let access = null, input = null, output = null, sysexOK = false;
+  const ui = [];   // per strip DOM refs
+
+  // ---------- Logging ----------
   const logLines = [];
   function log(text) {
     const t = new Date();
@@ -231,6 +349,7 @@
     logEl.textContent = logLines.join('\n');
     logEl.scrollTop = logEl.scrollHeight;
   }
+  function setStatus(text, kind) { statusEl.textContent = text; statusEl.className = 'status' + (kind ? ' ' + kind : ''); }
 
   function describe(d) {
     const type = d[0] & 0xF0, ch = (d[0] & 0x0F) + 1;
@@ -239,167 +358,400 @@
       case 0x80: return `ch${ch} note off ${d[1]}`;
       case 0xB0: return `ch${ch} CC${d[1]} = ${d[2]}`;
       case 0xC0: return `ch${ch} program ${d[1]}`;
-      case 0xD0: return `ch${ch} pressure ${d[1]}`;
       case 0xE0: return `ch${ch} pitch bend ${(d[2] << 7 | d[1]) - 8192}`;
       default:   return `ch${ch} ${Array.from(d).map(b => b.toString(16).padStart(2, '0')).join(' ')}`;
     }
   }
 
+  // ---------- MIDI out ----------
+  function send(bytes) {
+    if (!output) return;
+    try { output.send(bytes); } catch (e) { log('send error: ' + e.message); }
+  }
+
+  // ---------- Derived routing info ----------
+  const isLocal = ch => state.local.includes(ch);
+  const anySolo = () => state.strips.some(s => s.visible && s.solo);
+  function silenced(i) {
+    const s = state.strips[i];
+    return !s.visible || s.mute || (anySolo() && !s.solo);
+  }
+  // Channels that should get copied notes right now
+  function noteTargets() {
+    const set = new Set();
+    state.strips.forEach((s, i) => { if (!silenced(i) && !isLocal(s.ch) && s.ch !== state.src) set.add(s.ch); });
+    return set;
+  }
+  // Channels that may have notes sounding: get controllers (sustain, wheels) and note-offs
+  function allLayerChannels() {
+    const set = new Set();
+    state.strips.forEach(s => { if (!isLocal(s.ch) && s.ch !== state.src) set.add(s.ch); });
+    for (const ch of sounding.keys()) set.add(ch);
+    return set;
+  }
+  // note number -> Set of channels it was sent to, so the note-off always finds it
+  const held = new Map();
+  const sounding = new Map();   // channel -> count of held notes (for allLayerChannels)
+
+  // ---------- Strip value setters ----------
+  // src: 'ui' = page, 'ctl' = hardware controller, 'kbd' = came from the keyboard, 'load' = preset/state load
+  function effVolume(i) {
+    const s = state.strips[i];
+    return isLocal(s.ch) && silenced(i) ? 0 : s.vol;   // keyboard-played channels: mute = volume down
+  }
+  function sendVolume(i) { send([0xB0 | state.strips[i].ch, 7, effVolume(i)]); }
+
+  function setVolume(i, v, src) {
+    state.strips[i].vol = v;
+    renderFader(i);
+    if (src !== 'kbd') sendVolume(i);
+    if (src !== 'ctl') feedback('vol:' + i, v);
+    saveState();
+  }
+  function setTone(i, v, src) {
+    state.strips[i].tone = v;
+    renderTone(i);
+    if (src !== 'kbd') send([0xB0 | state.strips[i].ch, 74, v]);   // CC74 Brightness = filter cutoff offset
+    if (src !== 'ctl') feedback('tone:' + i, v);
+    saveState();
+  }
+  function afterSilenceChange() {
+    // Keyboard-played channels need their volume updated when mute/solo/visibility changes
+    state.strips.forEach((s, i) => { if (isLocal(s.ch)) sendVolume(i); });
+    renderAllButtons();
+    saveState();
+  }
+  function toggleMute(i) {
+    state.strips[i].mute = !state.strips[i].mute;
+    log(`Strip ${i + 1} ${state.strips[i].mute ? 'MUTED' : 'unmuted'}`);
+    afterSilenceChange();
+  }
+  function toggleSolo(i) {
+    state.strips[i].solo = !state.strips[i].solo;
+    log(`Strip ${i + 1} ${state.strips[i].solo ? 'SOLO' : 'solo off'}`);
+    afterSilenceChange();
+  }
+  function setVisible(i, on) {
+    state.strips[i].visible = on;
+    renderVisibility();
+    afterSilenceChange();
+  }
+  function setChannel(i, ch) {
+    state.strips[i].ch = ch;
+    renderStripMeta(i);
+    log(`Strip ${i + 1} → MIDI channel ${ch + 1}`);
+    afterSilenceChange();
+    scheduleRead('channel change');
+  }
+
+  // ---------- Custom fader ----------
+  function makeFader(i) {
+    const el = document.createElement('div');
+    el.className = 'fader'; el.tabIndex = 0;
+    el.setAttribute('role', 'slider'); el.setAttribute('aria-valuemin', 0); el.setAttribute('aria-valuemax', 127);
+    el.setAttribute('aria-label', 'Strip ' + (i + 1) + ' volume');
+    el.innerHTML = '<div class="ticks"></div><div class="track"></div><div class="fill"></div><div class="cap"></div>';
+    let drag = null;
+    const valueAt = y => {
+      const r = el.getBoundingClientRect(), usable = r.height - 28;
+      return Math.round(Math.max(0, Math.min(1, (r.bottom - 14 - y) / usable)) * 127);
+    };
+    el.addEventListener('pointerdown', e => {
+      el.setPointerCapture(e.pointerId);
+      const capY = el.getBoundingClientRect().bottom - 14 - state.strips[i].vol / 127 * (el.getBoundingClientRect().height - 28);
+      // Grab the cap where it is (no jump) if touching it, otherwise jump to the touch point
+      drag = Math.abs(e.clientY - capY) < 18 ? { y0: e.clientY, v0: state.strips[i].vol } : null;
+      if (!drag) { setVolume(i, valueAt(e.clientY), 'ui'); drag = { y0: e.clientY, v0: state.strips[i].vol }; }
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag || !el.hasPointerCapture(e.pointerId)) return;
+      const usable = el.getBoundingClientRect().height - 28;
+      const v = Math.round(Math.max(0, Math.min(127, drag.v0 + (drag.y0 - e.clientY) / usable * 127)));
+      if (v !== state.strips[i].vol) setVolume(i, v, 'ui');
+    });
+    const end = () => { drag = null; };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('keydown', e => {
+      const step = e.shiftKey ? 10 : 1, v = state.strips[i].vol;
+      if (e.key === 'ArrowUp') { setVolume(i, Math.min(127, v + step), 'ui'); e.preventDefault(); e.stopPropagation(); }
+      if (e.key === 'ArrowDown') { setVolume(i, Math.max(0, v - step), 'ui'); e.preventDefault(); e.stopPropagation(); }
+    });
+    el.addEventListener('dblclick', () => { if (!learning) setVolume(i, 100, 'ui'); });
+    return el;
+  }
+
+  // ---------- Build UI ----------
+  function tagFor(target) {
+    const s = document.createElement('span'); s.className = 'maptag'; s.dataset.tag = target; return s;
+  }
+  function chOptions(sel) {
+    for (let c = 0; c < 16; c++) { const o = document.createElement('option'); o.value = c; o.textContent = 'CH ' + (c + 1); sel.append(o); }
+  }
+
   function buildMixer() {
     const mixer = $('mixer');
-    for (let i = 0; i < 8; i++) {
-      const strip = document.createElement('div');
-      strip.className = 'strip';
+    for (let i = 0; i < N; i++) {
+      const strip = document.createElement('div'); strip.className = 'strip';
 
-      const ch = document.createElement('div'); ch.className = 'ch'; ch.textContent = 'CH ' + (i + 1);
-      const name = document.createElement('div'); name.className = 'name'; name.textContent = NAMES[i];
-      const val = document.createElement('div'); val.className = 'val'; val.textContent = volume[i];
+      const top = document.createElement('div'); top.className = 'top';
+      const num = document.createElement('span'); num.className = 'num'; num.textContent = i + 1;
+      const hb = document.createElement('button'); hb.className = 'hidebtn'; hb.textContent = '×'; hb.title = 'Hide this strip';
+      hb.addEventListener('click', () => { if (!learning) setVisible(i, false); });
+      top.append(num, hb);
 
-      const fader = document.createElement('input');
-      fader.type = 'range'; fader.min = 0; fader.max = 127; fader.value = volume[i]; fader.className = 'fader';
-      fader.setAttribute('aria-label', 'Channel ' + (i + 1) + ' volume');
-      fader.dataset.target = 'vol:' + i;
-      fader.addEventListener('input', () => setVolume(i, +fader.value, 'ui'));
-      const faderTag = tagFor('vol:' + i);
+      const name = document.createElement('input');
+      name.type = 'text'; name.className = 'name'; name.maxLength = 12; name.placeholder = 'Name';
+      name.setAttribute('aria-label', 'Strip ' + (i + 1) + ' name');
+      name.addEventListener('input', () => { state.strips[i].name = name.value; saveState(); });
 
-      const toneBox = document.createElement('div');
-      toneBox.className = 'tone';
-      ui[i] = { strip, fader, val, toneKnob: null, toneVal: null };
-      if (LAYERS.includes(i)) {
-        const tl = document.createElement('label'); tl.textContent = 'Tone';
-        const tk = document.createElement('input');
-        tk.type = 'range'; tk.min = 0; tk.max = 127; tk.value = 64;
-        tk.setAttribute('aria-label', 'Channel ' + (i + 1) + ' tone');
-        const tv = document.createElement('div'); tv.className = 'tv'; tv.textContent = '0';
-        tk.dataset.target = 'tone:' + i;
-        tk.addEventListener('input', () => setTone(i, +tk.value, 'ui'));
-        tk.addEventListener('dblclick', () => { if (!learning) setTone(i, 64, 'ui'); });
-        toneBox.append(tl, tk, tv, tagFor('tone:' + i));
-        ui[i].toneKnob = tk; ui[i].toneVal = tv;
-      }
+      const chsel = document.createElement('select'); chsel.className = 'chsel'; chOptions(chsel);
+      chsel.setAttribute('aria-label', 'Strip ' + (i + 1) + ' MIDI channel');
+      chsel.addEventListener('change', () => setChannel(i, +chsel.value));
 
-      strip.append(ch, name, toneBox, val, fader, faderTag);
+      const toneBox = document.createElement('div'); toneBox.className = 'tone';
+      const tl = document.createElement('label'); tl.textContent = 'Tone';
+      const tk = document.createElement('input'); tk.type = 'range'; tk.min = 0; tk.max = 127;
+      tk.dataset.target = 'tone:' + i; tk.setAttribute('aria-label', 'Strip ' + (i + 1) + ' tone');
+      tk.addEventListener('input', () => setTone(i, +tk.value, 'ui'));
+      tk.addEventListener('dblclick', () => { if (!learning) setTone(i, 64, 'ui'); });
+      const tv = document.createElement('div'); tv.className = 'tv';
+      toneBox.append(tl, tk, tv, tagFor('tone:' + i));
 
-      if (LAYERS.includes(i)) {
-        const mb = document.createElement('button');
-        mb.className = 'mutebtn';
-        mb.innerHTML = '<span class="led"></span>MUTE';
-        mb.dataset.target = 'mute:' + i;
-        mb.addEventListener('click', () => toggleMute(i));
-        muteButtons[i] = mb;
-        strip.append(mb, tagFor('mute:' + i));
-      } else {
-        const v = document.createElement('div'); v.className = 'volonly'; v.textContent = 'volume only';
-        strip.append(v);
-      }
+      const val = document.createElement('div'); val.className = 'val';
+      const fader = makeFader(i); fader.dataset.target = 'vol:' + i;
 
-      const tb = document.createElement('button');
-      tb.className = 'testbtn'; tb.textContent = 'Test';
+      const btns = document.createElement('div'); btns.className = 'btnrow';
+      const mb = document.createElement('button'); mb.className = 'ms mute'; mb.innerHTML = '<span class="led"></span>M';
+      mb.title = 'Mute'; mb.dataset.target = 'mute:' + i; mb.addEventListener('click', () => toggleMute(i));
+      const sb = document.createElement('button'); sb.className = 'ms solo'; sb.innerHTML = '<span class="led"></span>S';
+      sb.title = 'Solo'; sb.dataset.target = 'solo:' + i; sb.addEventListener('click', () => toggleSolo(i));
+      btns.append(mb, sb);
+      const tags = document.createElement('div'); tags.className = 'btnrow';
+      tags.append(tagFor('mute:' + i), tagFor('solo:' + i));
+
+      const localTag = document.createElement('div'); localTag.className = 'localtag';
+      const tb = document.createElement('button'); tb.className = 'testbtn'; tb.textContent = 'Test';
       tb.addEventListener('click', () => testNote(i));
-      strip.append(tb);
 
+      strip.append(top, name, chsel, toneBox, val, fader, tagFor('vol:' + i), btns, tags, localTag, tb);
       mixer.append(strip);
+      ui[i] = { strip, name, chsel, tk, tv, val, fader, mb, sb, localTag };
     }
   }
 
-  function tagFor(target) {
-    const s = document.createElement('span');
-    s.className = 'maptag'; s.dataset.tag = target;
-    return s;
+  function buildChips() {
+    const show = $('showChips'), loc = $('localChips');
+    for (let i = 0; i < N; i++) {
+      const c = document.createElement('button'); c.className = 'chip'; c.textContent = i + 1; c.title = 'Show/hide strip ' + (i + 1);
+      c.addEventListener('click', () => setVisible(i, !state.strips[i].visible));
+      show.append(c);
+      const l = document.createElement('button'); l.className = 'chip local'; l.textContent = i + 1; l.title = 'Keyboard plays channel ' + (i + 1) + ' itself';
+      l.addEventListener('click', () => {
+        const has = state.local.includes(i);
+        state.local = has ? state.local.filter(x => x !== i) : [...state.local, i].sort((a, b) => a - b);
+        renderAll(); afterSilenceChange();
+      });
+      loc.append(l);
+    }
+    const src = $('srcSel'); chOptions(src);
+    src.addEventListener('change', () => { state.src = +src.value; renderAll(); saveState(); });
   }
 
-  // ---------- Central setters (page, keyboard and controller all go through these) ----------
-  // src: 'ui' = mouse on the page, 'ctl' = hardware controller, 'kbd' = value came from the keyboard
-  function setVolume(i, v, src) {
-    volume[i] = v;
-    ui[i].fader.value = v; ui[i].val.textContent = v;
-    if (src !== 'kbd') send([0xB0 | i, 7, v]);
-    if (src !== 'ctl') feedback('vol:' + i, v);
+  // ---------- Render ----------
+  function renderFader(i) {
+    const v = state.strips[i].vol;
+    ui[i].fader.style.setProperty('--p', v / 127);
+    ui[i].fader.setAttribute('aria-valuenow', v);
+    ui[i].val.textContent = v;
+  }
+  function renderTone(i) {
+    const v = state.strips[i].tone;
+    ui[i].tk.value = v; ui[i].tv.textContent = (v - 64 > 0 ? '+' : '') + (v - 64);
+  }
+  function renderStripMeta(i) {
+    const s = state.strips[i];
+    ui[i].name.value = s.name; ui[i].chsel.value = s.ch;
+    ui[i].localTag.textContent = s.ch === state.src && !isLocal(s.ch) ? 'listen ch' : isLocal(s.ch) ? 'keyboard' : '';
+  }
+  function renderAllButtons() {
+    state.strips.forEach((s, i) => {
+      ui[i].mb.classList.toggle('on', s.mute);
+      ui[i].sb.classList.toggle('on', s.solo);
+      ui[i].strip.classList.toggle('dimmed', s.visible && silenced(i));
+      feedback('mute:' + i, s.mute ? 127 : 0);
+      feedback('solo:' + i, s.solo ? 127 : 0);
+    });
+  }
+  function renderVisibility() {
+    const chips = $('showChips').children;
+    state.strips.forEach((s, i) => { ui[i].strip.classList.toggle('hidden', !s.visible); chips[i].classList.toggle('on', s.visible); });
+    const n = state.strips.filter(s => s.visible).length;
+    $('mixer').style.gridAutoColumns = n > 12 ? '78px' : 'minmax(78px, 1fr)';
+  }
+  function renderAll() {
+    for (let i = 0; i < N; i++) { renderFader(i); renderTone(i); renderStripMeta(i); }
+    const lc = $('localChips').children;
+    for (let c = 0; c < 16; c++) lc[c].classList.toggle('on', state.local.includes(c));
+    $('srcSel').value = state.src;
+    $('subtitle').textContent = `channel ${state.src + 1} → layers`;
+    renderVisibility(); renderAllButtons();
   }
 
-  function setTone(i, v, src) {
-    tone[i] = v;
-    if (ui[i].toneKnob) { ui[i].toneKnob.value = v; ui[i].toneVal.textContent = (v - 64 > 0 ? '+' : '') + (v - 64); }
-    if (src !== 'kbd') send([0xB0 | i, 74, v]);   // CC74 Brightness = filter cutoff offset for this part
-    if (src !== 'ctl') feedback('tone:' + i, v);
+  // ---------- Test, panic, send ----------
+  function testNote(i) {
+    if (!output) { log('No output selected'); return; }
+    const ch = state.strips[i].ch;
+    send([0x90 | ch, 60, 100]); log(`test note → ch${ch + 1}`);
+    setTimeout(() => send([0x80 | ch, 60, 0]), 600);
+  }
+  function panic() {
+    for (let c = 0; c < 16; c++) { send([0xB0 | c, 64, 0]); send([0xB0 | c, 123, 0]); send([0xB0 | c, 120, 0]); }
+    held.clear(); sounding.clear();
+    log('PANIC sent on all 16 channels');
+  }
+  function sendAll() {
+    state.strips.forEach((s, i) => { sendVolume(i); send([0xB0 | s.ch, 74, s.tone]); });
+    log('Fader and Tone positions sent to the keyboard');
   }
 
-  function toggleMute(i) {
-    if (muted.has(i)) muted.delete(i); else muted.add(i);
-    muteButtons[i].classList.toggle('on', muted.has(i));
-    feedback('mute:' + i, muted.has(i) ? 127 : 0);
-    log(`CH ${i + 1} ${muted.has(i) ? 'MUTED' : 'unmuted'}`);
+  // ---------- Master EQ ----------
+  function masterEQ(addrLow, db) {
+    if (!output) return;
+    if (!sysexOK) { log('Master EQ needs SysEx permission'); return; }
+    send([0xF0, 0x43, 0x10, 0x7F, 0x17, 0x36, 0x10, addrLow, 0x40 + db, 0xF7]);
+    log(`Master EQ ${addrLow === 0 ? 'low' : 'high'} ${db > 0 ? '+' : ''}${db} dB`);
+  }
+  function setupEQ() {
+    const bind = (id, addr) => {
+      const el = $(id), out = $(id + 'V');
+      el.addEventListener('input', () => { const db = +el.value; out.textContent = (db > 0 ? '+' : '') + db + ' dB'; masterEQ(addr, db); });
+      return el;
+    };
+    const low = bind('eqLow', 0x00), high = bind('eqHigh', 0x10);
+    $('eqFlat').addEventListener('click', () => { for (const el of [low, high]) { el.value = 0; el.dispatchEvent(new Event('input')); } });
   }
 
-  // ---------- Hardware controller + MIDI Learn ----------
-  const MAP_KEY = 'mx88router.map.v1', CTL_KEY = 'mx88router.ctl.v1';
+  // ---------- Read part volumes from the keyboard ----------
+  // Request: F0 43 3n 7F 17 37 pp 0E F7  → reply: F0 43 1n 7F 17 37 pp 0E dd F7
+  let readTimer = null, replies = 0, waiting = false;
+  function readFromKeyboard(reason) {
+    if (!output || !input) { log('Pick the keyboard in both boxes first'); return; }
+    if (!sysexOK) { log('Reading needs SysEx permission'); return; }
+    const parts = [...new Set(state.strips.filter(s => s.visible).map(s => s.ch))];
+    replies = 0; waiting = true;
+    log('Reading part volumes' + (reason ? ' (' + reason + ')' : '') + '…');
+    parts.forEach((p, k) => setTimeout(() => send([0xF0, 0x43, 0x30, 0x7F, 0x17, 0x37, p, 0x0E, 0xF7]), k * 25));
+    setTimeout(() => {
+      if (waiting && replies === 0) log('No answer from the keyboard.');
+      else if (waiting) log(`Got ${replies} of ${parts.length} part volumes`);
+      waiting = false;
+    }, 1200);
+  }
+  function scheduleRead(reason) { clearTimeout(readTimer); readTimer = setTimeout(() => readFromKeyboard(reason), 300); }
+  function handleSysex(d) {
+    if (d.length >= 10 && d[1] === 0x43 && (d[2] & 0xF0) === 0x10 && d[3] === 0x7F && d[4] === 0x17 && d[5] === 0x37 && d[7] === 0x0E) {
+      const part = d[6], v = d[8];
+      replies++;
+      state.strips.forEach((s, i) => {
+        if (s.ch !== part) return;
+        // A muted keyboard-played strip shows volume 0 on the keyboard; keep the saved level instead
+        if (isLocal(s.ch) && silenced(i)) return;
+        setVolume(i, v, 'kbd');
+        ui[i].strip.classList.remove('flash'); void ui[i].strip.offsetWidth; ui[i].strip.classList.add('flash');
+      });
+      log(`ch${part + 1} volume on keyboard = ${v}`);
+    }
+  }
+
+  // ---------- Incoming from keyboard ----------
+  function incoming(d) {
+    if (d[0] === 0xF0) { handleSysex(d); return; }
+    if (d[0] >= 0xF0) return;
+    if ((d[0] & 0xF0) === 0xC0) {
+      log('in  ' + describe(d) + ' (bank change)');
+      state.strips.forEach((s, i) => setTone(i, 64, 'kbd'));   // keyboard resets controllers on a voice change
+      if ($('autoRead').checked) scheduleRead('bank change');
+      return;
+    }
+    route(d);
+  }
+
+  function route(d) {
+    const status = d[0], type = status & 0xF0, ch = status & 0x0F;
+    if (ch !== state.src) return;   // other channels (split bass etc.) are ignored
+    log('in  ' + describe(d));
+    const off = note => {
+      const chs = held.get(note);
+      if (chs) {
+        for (const c of chs) { send([0x80 | c, note, 0]); sounding.set(c, (sounding.get(c) || 1) - 1); if (sounding.get(c) <= 0) sounding.delete(c); }
+        held.delete(note);
+      }
+    };
+    switch (type) {
+      case 0x90:
+        if (d[2] > 0) {
+          off(d[1]);   // retrigger: release the previous copy first
+          const t = noteTargets();
+          for (const c of t) { send([0x90 | c, d[1], d[2]]); sounding.set(c, (sounding.get(c) || 0) + 1); }
+          held.set(d[1], t);
+        } else off(d[1]);
+        break;
+      case 0x80: off(d[1]); break;
+      case 0xB0:
+        // channel volume, brightness and bank select belong to each strip, never copied
+        if (d[1] === 7 || d[1] === 74 || d[1] === 0 || d[1] === 32) return;
+        for (const c of allLayerChannels()) send([0xB0 | c, d[1], d[2]]);   // sustain etc. reach muted layers too
+        break;
+      case 0xC0: return;
+      case 0xE0: case 0xD0: case 0xA0:
+        for (const c of allLayerChannels()) send([type | c, ...Array.from(d).slice(1)]);
+        break;
+    }
+  }
+
+  // ---------- Controller + MIDI Learn ----------
   let ctlIn = null, ctlOut = null, learning = false, picked = null;
-  let mapping = {};   // target -> { kind: 'cc' | 'note' | 'pb', ch, num }
-  try { mapping = JSON.parse(localStorage.getItem(MAP_KEY) || '{}') || {}; } catch (e) { mapping = {}; }
-
-  function saveMapping() { try { localStorage.setItem(MAP_KEY, JSON.stringify(mapping)); } catch (e) {} }
-
+  let mapping = store.get(MAP_KEY, {}) || {};
+  function saveMapping() { store.set(MAP_KEY, mapping); }
   function srcLabel(m) {
     if (!m) return '';
     const ch = 'ch' + (m.ch + 1);
-    return m.kind === 'cc' ? `CC${m.num} ${ch}` : m.kind === 'note' ? `Note ${m.num} ${ch}` : `Bend ${ch}`;
+    return m.kind === 'cc' ? `CC${m.num} ${ch}` : m.kind === 'note' ? `N${m.num} ${ch}` : `Bend ${ch}`;
   }
-
   function targetLabel(t) {
     const [k, n] = t.split(':');
-    return k === 'panic' ? 'Panic' : `${k === 'vol' ? 'Volume' : k === 'tone' ? 'Tone' : 'Mute'} CH ${+n + 1}`;
+    if (k === 'panic') return 'Panic';
+    return `${{ vol: 'Volume', tone: 'Tone', mute: 'Mute', solo: 'Solo' }[k]} strip ${+n + 1}`;
   }
-
-  function renderTags() {
-    document.querySelectorAll('[data-tag]').forEach(el => { el.textContent = srcLabel(mapping[el.dataset.tag]); });
-  }
-
+  function renderTags() { document.querySelectorAll('[data-tag]').forEach(el => { el.textContent = srcLabel(mapping[el.dataset.tag]); }); }
   function findTarget(kind, ch, num) {
-    for (const t in mapping) {
-      const m = mapping[t];
-      if (m.kind === kind && m.ch === ch && (kind === 'pb' || m.num === num)) return t;
-    }
+    for (const t in mapping) { const m = mapping[t]; if (m.kind === kind && m.ch === ch && (kind === 'pb' || m.num === num)) return t; }
     return null;
   }
-
-  function setLearnMsg(text) { $('learnMsg').textContent = text; }
-
+  function setLearnMsg(t) { $('learnMsg').textContent = t; }
   function setLearning(on) {
     learning = on;
     document.body.classList.toggle('learning', on);
     $('learnBtn').textContent = on ? 'Done' : 'MIDI Learn';
     pick(null);
-    if (on) setLearnMsg(ctlIn ? 'Click a fader, Tone knob, mute or Panic on the page, then move a control on your controller.'
-                              : 'Pick your controller in the "Controller" box first.');
-    else setLearnMsg(Object.keys(mapping).length ? `${Object.keys(mapping).length} controls linked. Press MIDI Learn to change them.`
-                                                 : 'Pick a controller above, press MIDI Learn, click a fader, knob or button here, then move a control on your controller.');
+    const n = Object.keys(mapping).length;
+    if (on) setLearnMsg(ctlIn ? 'Click a fader, Tone, Mute, Solo or Panic, then move a control on your controller.' : 'Pick your controller in the "Controller" box first.');
+    else setLearnMsg(n ? `${n} controls linked. Press MIDI Learn to change them.` : 'Pick a controller, press MIDI Learn, click a control here, then move one on your controller.');
   }
-
   function pick(el) {
     document.querySelectorAll('[data-target].picked').forEach(x => x.classList.remove('picked'));
     picked = el ? el.dataset.target : null;
-    if (el) {
-      el.classList.add('picked');
-      setLearnMsg(`${targetLabel(picked)}: now move a control on your controller (Delete removes its link)`);
-    }
+    if (el) { el.classList.add('picked'); setLearnMsg(`${targetLabel(picked)}: now move a control on your controller (Delete removes its link)`); }
   }
-
   function assign(target, m) {
-    for (const t in mapping) {   // one controller control drives one thing
-      const o = mapping[t];
-      if (o.kind === m.kind && o.ch === m.ch && (m.kind === 'pb' || o.num === m.num)) delete mapping[t];
-    }
-    mapping[target] = m;
-    saveMapping(); renderTags();
+    for (const t in mapping) { const o = mapping[t]; if (o.kind === m.kind && o.ch === m.ch && (m.kind === 'pb' || o.num === m.num)) delete mapping[t]; }
+    mapping[target] = m; saveMapping(); renderTags();
     const el = document.querySelector(`[data-target="${target}"]`);
     if (el) { el.classList.remove('got'); void el.offsetWidth; el.classList.add('got'); }
     log(`Linked ${srcLabel(m)} → ${targetLabel(target)}`);
     setLearnMsg(`Linked ${srcLabel(m)} to ${targetLabel(target)}. Click the next one, or press Done.`);
-    pick(null);
-    pushAllFeedback();
+    pick(null); pushAllFeedback();
   }
-
-  // Send the current value back to the controller so its lights and knob rings match
   function feedback(target, v) {
     const m = mapping[target];
     if (!m || !ctlOut) return;
@@ -409,261 +761,201 @@
       else ctlOut.send([0xE0 | m.ch, 0, v]);
     } catch (e) {}
   }
-
   function pushAllFeedback() {
-    for (let i = 0; i < 8; i++) feedback('vol:' + i, volume[i]);
-    for (const c of LAYERS) { feedback('tone:' + c, tone[c]); feedback('mute:' + c, muted.has(c) ? 127 : 0); }
+    state.strips.forEach((s, i) => {
+      feedback('vol:' + i, s.vol); feedback('tone:' + i, s.tone);
+      feedback('mute:' + i, s.mute ? 127 : 0); feedback('solo:' + i, s.solo ? 127 : 0);
+    });
   }
-
   function fromController(d) {
-    const st = d[0];
-    if (st >= 0xF0) return;
+    const st = d[0]; if (st >= 0xF0) return;
     const type = st & 0xF0, ch = st & 0x0F;
     let kind, num, v;
     if (type === 0xB0) { kind = 'cc'; num = d[1]; v = d[2]; }
     else if (type === 0x90) { kind = 'note'; num = d[1]; v = d[2]; }
     else if (type === 0x80) { kind = 'note'; num = d[1]; v = 0; }
-    else if (type === 0xE0) { kind = 'pb'; num = 0; v = d[2]; }   // some faders send pitch bend
+    else if (type === 0xE0) { kind = 'pb'; num = 0; v = d[2]; }
     else return;
-
     if (learning) {
       if (picked && v > 0) assign(picked, { kind, ch, num });
       else if (!picked && v > 0) setLearnMsg(`Controller sent ${srcLabel({ kind, ch, num })}. Click something on the page first.`);
       return;
     }
-
-    const t = findTarget(kind, ch, num);
-    if (!t) return;
+    const t = findTarget(kind, ch, num); if (!t) return;
     const [k, n] = t.split(':'), i = +n;
     if (k === 'vol') setVolume(i, v, 'ctl');
     else if (k === 'tone') setTone(i, v, 'ctl');
-    else if (k === 'mute') { if (v > 0) toggleMute(i); }       // buttons toggle on press, release ignored
+    else if (k === 'mute') { if (v > 0) toggleMute(i); }
+    else if (k === 'solo') { if (v > 0) toggleSolo(i); }
     else if (k === 'panic') { if (v > 0) panic(); }
   }
-
   function pickController() {
     if (ctlIn) ctlIn.onmidimessage = null;
-    const id = $('ctlSel').value;
-    ctlIn = id ? access.inputs.get(id) : null;
-    ctlOut = null;
-    if (ctlIn && input && ctlIn.id === input.id) {
-      log('The controller must be a different device from the keyboard'); ctlIn = null; $('ctlSel').value = '';
-    }
+    const id = ctlSel.value;
+    ctlIn = id ? access.inputs.get(id) : null; ctlOut = null;
+    if (ctlIn && input && ctlIn.id === input.id) { log('The controller must be a different device from the keyboard'); ctlIn = null; ctlSel.value = ''; }
     if (ctlIn) {
       ctlIn.onmidimessage = e => fromController(e.data);
-      for (const p of access.outputs.values()) if (p.name === ctlIn.name) ctlOut = p;   // same device, for lights
+      for (const p of access.outputs.values()) if (p.name === ctlIn.name) ctlOut = p;
       log('Controller: ' + ctlIn.name + (ctlOut ? ' (lights on)' : ''));
-      try { localStorage.setItem(CTL_KEY, ctlIn.name); } catch (e) {}
+      store.set(CTL_KEY, ctlIn.name);
       pushAllFeedback();
-    } else {
-      try { localStorage.removeItem(CTL_KEY); } catch (e) {}
-    }
+    } else store.del(CTL_KEY);
     if (learning) setLearning(true);
   }
 
-  // ---------- MIDI out ----------
-  function send(bytes) {
-    if (!output) return;
-    try { output.send(bytes); } catch (e) { log('send error: ' + e.message); }
-  }
-
-  function testNote(i) {
-    if (!output) { log('No output selected'); return; }
-    send([0x90 | i, 60, 100]);
-    log(`test note → ch${i + 1}`);
-    setTimeout(() => send([0x80 | i, 60, 0]), 600);
-  }
-
-  function panic() {
-    for (let c = 0; c < 8; c++) {
-      send([0xB0 | c, 64, 0]);   // sustain off
-      send([0xB0 | c, 123, 0]);  // all notes off
-      send([0xB0 | c, 120, 0]);  // all sound off
-    }
-    log('PANIC sent on channels 1–8');
-  }
-
-  function syncFaders() {
-    for (let c = 0; c < 8; c++) send([0xB0 | c, 7, volume[c]]);
-    for (const c of LAYERS) send([0xB0 | c, 74, tone[c]]);
-    log('Fader and tone positions sent');
-  }
-
-  // Yamaha MX parameter change: F0 43 1n 7F 17 ah am al dd F7
-  // Master EQ: Low Gain = 36 10 00, High Gain = 36 10 10, data 34–4C (-12..+12 dB, 40 = 0 dB)
-  function masterEQ(addrLow, db) {
-    if (!output) return;
-    if (!sysexOK) { log('Master EQ needs SysEx permission — reload and allow it in Chrome'); return; }
-    send([0xF0, 0x43, 0x10, 0x7F, 0x17, 0x36, 0x10, addrLow, 0x40 + db, 0xF7]);
-    log(`Master EQ ${addrLow === 0 ? 'low' : 'high'} ${db > 0 ? '+' : ''}${db} dB`);
-  }
-
-  function setupEQ() {
-    const bind = (id, addr) => {
-      const el = $(id), out = $(id + 'V');
-      el.addEventListener('input', () => {
-        const db = +el.value;
-        out.textContent = (db > 0 ? '+' : '') + db + ' dB';
-        masterEQ(addr, db);
-      });
-      return el;
-    };
-    const low = bind('eqLow', 0x00), high = bind('eqHigh', 0x10);
-    $('eqFlat').addEventListener('click', () => {
-      for (const el of [low, high]) { el.value = 0; el.dispatchEvent(new Event('input')); }
+  // ---------- Presets ----------
+  let presets = store.get(PRESETS_KEY, null);
+  if (!presets || typeof presets !== 'object' || !presets.items) presets = { items: {}, current: '' };
+  function savePresets() { store.set(PRESETS_KEY, presets); }
+  function presetMsg(t) { $('presetMsg').textContent = t; }
+  function renderPresets() {
+    const sel = $('presetSel'); sel.innerHTML = '';
+    const none = document.createElement('option'); none.value = ''; none.textContent = '— no preset —'; sel.append(none);
+    Object.keys(presets.items).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(n => {
+      const o = document.createElement('option'); o.value = n; o.textContent = n; sel.append(o);
     });
+    sel.value = presets.items[presets.current] ? presets.current : '';
+  }
+  function snapshot() { return JSON.parse(JSON.stringify(state)); }
+  function loadPreset(name) {
+    const p = presets.items[name]; if (!p) return;
+    state = normalize(p); presets.current = name; savePresets();
+    held.clear(); sounding.clear();
+    renderAll(); saveState(); sendAll(); pushAllFeedback();
+    log(`Preset loaded: ${name}`); presetMsg(`Loaded "${name}".`);
+  }
+  function askName(def) {
+    const n = (prompt('Preset name:', def || '') || '').trim().slice(0, 40);
+    return n || null;
+  }
+  function setupPresets() {
+    renderPresets();
+    $('presetSel').addEventListener('change', e => { if (e.target.value) loadPreset(e.target.value); else { presets.current = ''; savePresets(); } });
+    $('presetSave').addEventListener('click', () => {
+      let name = presets.current;
+      if (!name) { name = askName('Song ' + (Object.keys(presets.items).length + 1)); if (!name) return; }
+      presets.items[name] = snapshot(); presets.current = name; savePresets(); renderPresets();
+      presetMsg(`Saved "${name}".`); log(`Preset saved: ${name}`);
+    });
+    $('presetSaveAs').addEventListener('click', () => {
+      const name = askName(presets.current ? presets.current + ' copy' : 'Song ' + (Object.keys(presets.items).length + 1));
+      if (!name) return;
+      if (presets.items[name] && !confirm(`Replace the preset "${name}"?`)) return;
+      presets.items[name] = snapshot(); presets.current = name; savePresets(); renderPresets();
+      presetMsg(`Saved "${name}".`); log(`Preset saved: ${name}`);
+    });
+    $('presetRename').addEventListener('click', () => {
+      const old = presets.current; if (!old) { presetMsg('Pick a preset first.'); return; }
+      const name = askName(old); if (!name || name === old) return;
+      if (presets.items[name] && !confirm(`Replace the preset "${name}"?`)) return;
+      presets.items[name] = presets.items[old]; delete presets.items[old]; presets.current = name;
+      savePresets(); renderPresets(); presetMsg(`Renamed to "${name}".`);
+    });
+    $('presetDelete').addEventListener('click', () => {
+      const name = presets.current; if (!name) { presetMsg('Pick a preset first.'); return; }
+      if (!confirm(`Delete the preset "${name}"?`)) return;
+      delete presets.items[name]; presets.current = ''; savePresets(); renderPresets(); presetMsg(`Deleted "${name}".`);
+    });
+    $('presetExport').addEventListener('click', openExport);
+    $('presetImport').addEventListener('click', openImport);
   }
 
-  // ---------- Read part volumes back from the keyboard ----------
-  // Parameter Request: F0 43 3n 7F 17 37 pp 0E F7  (Multi Part pp, address 0E = Volume)
-  // The keyboard answers with a Parameter Change: F0 43 1n 7F 17 37 pp 0E dd F7
-  let readTimer = null, replies = 0, waiting = false;
-
-  function showVolume(i, v) {
-    setVolume(i, v, 'kbd');
-    ui[i].strip.classList.remove('flash'); void ui[i].strip.offsetWidth; ui[i].strip.classList.add('flash');
+  // Export / import dialog. Download may not work inside some iPad apps, so the text is always shown to copy too.
+  const dlg = $('dlg');
+  function showDlg(title, note, text, mode) {
+    $('dlgTitle').textContent = title; $('dlgNote').textContent = note; $('dlgText').value = text;
+    $('dlgText').readOnly = mode === 'export';
+    for (const id of ['dlgCopy', 'dlgDownload']) $(id).classList.toggle('hidden', mode !== 'export');
+    for (const id of ['dlgFileBtn', 'dlgOk']) $(id).classList.toggle('hidden', mode !== 'import');
+    dlg.classList.remove('hidden');
   }
-
-  function centerTones() {
-    for (const c of LAYERS) setTone(c, 64, 'kbd');
+  function exportText() {
+    return JSON.stringify({ app: 'MX88 Router', version: 2, exported: new Date().toISOString(),
+      presets: presets.items, current: state, midiLearn: mapping }, null, 2);
   }
-
-  function readFromKeyboard(reason) {
-    if (!output || !input) { log('Pick the keyboard in both boxes first'); return; }
-    if (!sysexOK) { log('Reading needs SysEx permission — reload and allow it in Chrome'); return; }
-    replies = 0; waiting = true;
-    log('Reading part volumes from keyboard' + (reason ? ' (' + reason + ')' : '') + '…');
-    for (let p = 0; p < 8; p++) {
-      setTimeout(() => send([0xF0, 0x43, 0x30, 0x7F, 0x17, 0x37, p, 0x0E, 0xF7]), p * 25);
+  function openExport() {
+    showDlg('Export presets', 'Save this as a file, or copy the text and keep it somewhere safe (Notes, email, Files). It includes all presets, the current setup and your MIDI Learn links.', exportText(), 'export');
+  }
+  function openImport() {
+    showDlg('Import presets', 'Choose an exported file, or paste the exported text below, then press Import. Presets with the same name are replaced.', '', 'import');
+  }
+  function doImport(text) {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { alert('That text is not a valid export.'); return; }
+    if (!data || typeof data !== 'object' || !data.presets) { alert('That does not look like an MX88 Router export.'); return; }
+    let n = 0;
+    for (const [name, p] of Object.entries(data.presets)) { presets.items[String(name).slice(0, 40)] = normalize(p); n++; }
+    savePresets(); renderPresets();
+    if (data.midiLearn && typeof data.midiLearn === 'object' && Object.keys(data.midiLearn).length &&
+        confirm('Also import the MIDI Learn controller links from this file?')) {
+      mapping = data.midiLearn; saveMapping(); renderTags(); pushAllFeedback();
     }
-    setTimeout(() => {
-      if (waiting && replies === 0) log('No answer from the keyboard. It may not reply to requests over this port.');
-      else if (waiting) log(`Got ${replies} of 8 part volumes`);
-      waiting = false;
-    }, 1200);
+    dlg.classList.add('hidden');
+    presetMsg(`Imported ${n} preset${n === 1 ? '' : 's'}.`); log(`Imported ${n} presets`);
   }
-
-  function scheduleRead(reason) {
-    clearTimeout(readTimer);
-    readTimer = setTimeout(() => readFromKeyboard(reason), 300);   // let the keyboard finish loading the bank
-  }
-
-  // Returns true if the message was a reply we handled
-  function handleSysex(d) {
-    if (d.length >= 10 && d[1] === 0x43 && (d[2] & 0xF0) === 0x10 && d[3] === 0x7F && d[4] === 0x17
-        && d[5] === 0x37 && d[7] === 0x0E) {
-      const part = d[6], v = d[8];
-      if (part < 8) {
-        showVolume(part, v);
-        replies++;
-        log(`CH ${part + 1} volume on keyboard = ${v}`);
-      }
-      return true;
-    }
-    return false;
-  }
-
-  function incoming(d) {
-    if (d[0] === 0xF0) { handleSysex(d); return; }
-    // A program change from the keyboard means a new bank/performance was picked
-    if ((d[0] & 0xF0) === 0xC0) {
-      log('in  ' + describe(d) + ' (bank change)');
-      centerTones();   // the keyboard resets controllers on a voice change, so Tone goes back to 0
-      if ($('autoRead').checked) scheduleRead('bank change');
-      return;
-    }
-    route(d);
-  }
-
-  // ---------- Router logic ----------
-  function route(d) {
-    const status = d[0];
-    if (status >= 0xF0) return;              // ignore clock, active sensing, sysex
-    const type = status & 0xF0, ch = status & 0x0F;
-    if (ch !== SRC) return;                  // only listen to channel 1 (bass on ch 2 is ignored)
-
-    log('in  ' + describe(d));
-
-    switch (type) {
-      case 0x90:
-        if (d[2] > 0) {
-          // New notes go only to unmuted layers
-          for (const c of LAYERS) if (!muted.has(c)) send([0x90 | c, d[1], d[2]]);
-        } else {
-          // Note-offs go to every layer, muted or not: no hanging notes
-          for (const c of LAYERS) send([0x80 | c, d[1], 0]);
-        }
-        break;
-      case 0x80:
-        for (const c of LAYERS) send([0x80 | c, d[1], d[2]]);
-        break;
-      case 0xB0:
-        // Never copy channel volume (our faders own it) or bank select (would change layer sounds)
-        // Also skip CC74 (brightness): each layer's Tone knob owns it
-        if (d[1] === 7 || d[1] === 0 || d[1] === 32 || d[1] === 74) return;
-        // Sustain, mod wheel and the rest go to every layer, so muted parts still release properly
-        for (const c of LAYERS) send([0xB0 | c, d[1], d[2]]);
-        break;
-      case 0xC0:
-        return;                               // never copy program changes
-      case 0xE0:
-      case 0xD0:
-      case 0xA0:
-        for (const c of LAYERS) send([type | c, ...Array.from(d).slice(1)]);
-        break;
-    }
+  function setupDialog() {
+    $('dlgClose').addEventListener('click', () => dlg.classList.add('hidden'));
+    $('dlgCopy').addEventListener('click', async () => {
+      const ta = $('dlgText');
+      try { await navigator.clipboard.writeText(ta.value); $('dlgCopy').textContent = 'Copied'; }
+      catch (e) { ta.readOnly = false; ta.focus(); ta.select(); try { document.execCommand('copy'); $('dlgCopy').textContent = 'Copied'; } catch (e2) {} ta.readOnly = true; }
+      setTimeout(() => { $('dlgCopy').textContent = 'Copy'; }, 1500);
+    });
+    $('dlgDownload').addEventListener('click', () => {
+      try {
+        const blob = new Blob([$('dlgText').value], { type: 'application/json' });
+        const a = document.createElement('a');
+        const d = new Date(), pad = n => String(n).padStart(2, '0');
+        a.href = URL.createObjectURL(blob);
+        a.download = `MX88 Router presets ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      } catch (e) { alert('Download is not available here. Use Copy instead.'); }
+    });
+    $('dlgFileBtn').addEventListener('click', () => $('dlgFile').click());
+    $('dlgFile').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => { $('dlgText').value = r.result; }; r.readAsText(f);
+      e.target.value = '';
+    });
+    $('dlgOk').addEventListener('click', () => doImport($('dlgText').value));
   }
 
   // ---------- Ports ----------
   function fillSelect(sel, ports, currentId) {
     sel.innerHTML = '';
-    const none = document.createElement('option'); none.value = ''; none.textContent = '— none —';
-    sel.append(none);
-    for (const p of ports.values()) {
-      const o = document.createElement('option'); o.value = p.id; o.textContent = p.name;
-      sel.append(o);
-    }
+    const none = document.createElement('option'); none.value = ''; none.textContent = '— none —'; sel.append(none);
+    for (const p of ports.values()) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.append(o); }
     sel.value = currentId && ports.has(currentId) ? currentId : '';
   }
-
-  function guess(ports) {
-    for (const p of ports.values()) if (/mx|yamaha/i.test(p.name)) return p.id;
-    return '';
-  }
-
+  const guess = ports => { for (const p of ports.values()) if (/mx|yamaha/i.test(p.name)) return p.id; return ''; };
   function refreshPorts() {
+    if (input && !access.inputs.has(input.id)) input = null;
+    if (output && !access.outputs.has(output.id)) output = null;
     fillSelect(inSel, access.inputs, input && input.id);
     fillSelect(outSel, access.outputs, output && output.id);
-    fillSelect($('ctlSel'), access.inputs, ctlIn && ctlIn.id);
-    if (ctlIn && !access.inputs.has(ctlIn.id)) { ctlIn = null; ctlOut = null; log('Controller disconnected'); }
-    if (!ctlIn) {
-      let saved = null; try { saved = localStorage.getItem(CTL_KEY); } catch (e) {}
-      if (saved) for (const p of access.inputs.values()) if (p.name === saved && (!input || p.id !== input.id)) {
-        $('ctlSel').value = p.id; pickController(); break;
-      }
-    }
+    fillSelect(ctlSel, access.inputs, ctlIn && ctlIn.id);
     if (!input) { const id = guess(access.inputs); if (id) { inSel.value = id; pickInput(); } }
     if (!output) { const id = guess(access.outputs); if (id) { outSel.value = id; pickOutput(); } }
-    if (input && !access.inputs.has(input.id)) { input = null; }
-    if (output && !access.outputs.has(output.id)) { output = null; }
+    if (ctlIn && !access.inputs.has(ctlIn.id)) { ctlIn = null; ctlOut = null; log('Controller disconnected'); }
+    if (!ctlIn) {
+      const saved = store.get(CTL_KEY, null);
+      if (saved) for (const p of access.inputs.values()) if (p.name === saved && (!input || p.id !== input.id)) { ctlSel.value = p.id; pickController(); break; }
+    }
     updateStatus();
   }
-
   function pickInput() {
     if (input) input.onmidimessage = null;
     input = inSel.value ? access.inputs.get(inSel.value) : null;
     if (input) { input.onmidimessage = e => incoming(e.data); log('Listening to: ' + input.name); }
-    updateStatus();
-    if (input && output) scheduleRead('connected');
+    updateStatus(); if (input && output) scheduleRead('connected');
   }
-
   function pickOutput() {
     output = outSel.value ? access.outputs.get(outSel.value) : null;
     if (output) log('Sending to: ' + output.name);
-    updateStatus();
-    if (input && output) scheduleRead('connected');
+    updateStatus(); if (input && output) scheduleRead('connected');
   }
-
   function updateStatus() {
     if (input && output) setStatus('Connected · ' + output.name, 'ok');
     else setStatus('Pick the keyboard in both boxes', input || output ? '' : 'err');
@@ -671,34 +963,33 @@
 
   // ---------- Start ----------
   async function init() {
-    buildMixer();
+    buildMixer(); buildChips(); renderAll(); renderTags();
+    setupEQ(); setupPresets(); setupDialog();
     inSel.addEventListener('change', pickInput);
     outSel.addEventListener('change', pickOutput);
+    ctlSel.addEventListener('change', pickController);
     $('panicBtn').addEventListener('click', panic);
-    $('syncBtn').addEventListener('click', syncFaders);
+    $('syncBtn').addEventListener('click', sendAll);
     $('readBtn').addEventListener('click', () => readFromKeyboard('button'));
-
-    $('ctlSel').addEventListener('change', pickController);
     $('learnBtn').addEventListener('click', () => setLearning(!learning));
     $('clearMapBtn').addEventListener('click', () => {
       if (!confirm('Remove all controller links?')) return;
       mapping = {}; saveMapping(); renderTags(); log('All controller links cleared'); setLearning(true);
     });
 
-    // In learn mode, clicking a control picks it instead of moving it
+    // In learn mode, touching a control picks it instead of moving it
     const learnGrab = e => {
       if (!learning) return;
-      const el = e.target.closest('[data-target]');
-      if (!el) return;
+      const el = e.target.closest('[data-target]'); if (!el) return;
       e.preventDefault(); e.stopPropagation();
       if (e.type === 'pointerdown') pick(el.dataset.target === picked ? null : el);
     };
     for (const ev of ['pointerdown', 'mousedown', 'click', 'input']) document.addEventListener(ev, learnGrab, true);
-    renderTags();
     setLearning(false);
 
     document.addEventListener('keydown', e => {
-      if (e.target.tagName === 'SELECT') return;
+      const tag = e.target.tagName;
+      if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || !dlg.classList.contains('hidden')) return;
       if (learning) {
         if (e.key === 'Escape') setLearning(false);
         else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) {
@@ -709,30 +1000,20 @@
       }
       if (e.key === 'Escape') { panic(); return; }
       const n = parseInt(e.key, 10);
-      if (n >= 3 && n <= 8) toggleMute(n - 1);
+      if (n >= 1 && n <= 9) toggleMute(n - 1);
     });
 
-    if (!navigator.requestMIDIAccess) {
-      setStatus('No Web MIDI here. Open this file in Google Chrome or Edge.', 'err');
-      return;
-    }
-    setupEQ();
-    try {
-      access = await navigator.requestMIDIAccess({ sysex: true });
-      sysexOK = true;
-    } catch (e) {
-      try {
-        access = await navigator.requestMIDIAccess({ sysex: false });
-        log('SysEx not allowed: Master EQ is disabled, everything else works');
-      } catch (e2) {
-        setStatus('MIDI access was blocked: ' + e2.message, 'err');
-        return;
-      }
+    if (!navigator.requestMIDIAccess) { setStatus('No Web MIDI here. Use Chrome, or a Web MIDI app on iPad.', 'err'); return; }
+    try { access = await navigator.requestMIDIAccess({ sysex: true }); sysexOK = true; }
+    catch (e) {
+      try { access = await navigator.requestMIDIAccess({ sysex: false }); log('SysEx not allowed: reading volumes and Master EQ are off'); }
+      catch (e2) { setStatus('MIDI access was blocked: ' + e2.message, 'err'); return; }
     }
     access.onstatechange = refreshPorts;
     refreshPorts();
+    // Some iPad Web MIDI apps hand over their ports a moment late
+    setTimeout(refreshPorts, 800); setTimeout(refreshPorts, 2500);
   }
-
   init();
 })();
 </script>
