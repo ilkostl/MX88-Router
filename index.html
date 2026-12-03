@@ -223,7 +223,8 @@
   .topbox .chips { gap: 4px; }
   .topbox .chip { min-width: 30px; padding: 4px 0; }
   .topbox .panicwrap { margin-left: auto; }
-  .topbox .perf button { width: 40px; min-width: 40px; padding: 8px 0; text-align: center; }
+  .topbox .perf button { width: 40px; min-width: 40px; padding: 6px 0; text-align: center; }
+  .topbox .perf { align-self: flex-end; align-items: flex-end; }
   .compact .row > button { padding: 8px 12px; }
   .portfoot { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .compact .status { padding: 2px 9px; font-size: 11px; }
@@ -268,7 +269,7 @@
     border: 1px solid var(--line); border-radius: 8px; }
   .segwrap { position: relative; }
   .topbox .perf { position: relative; }
-  .perflabel { position: absolute; left: 0; top: -12px; font-size: 9px; color: var(--dim); letter-spacing: .6px; white-space: nowrap; line-height: 1; }
+  .perflabel { position: absolute; left: 2px; top: -15px; font-size: 9px; color: var(--dim); letter-spacing: .6px; white-space: nowrap; line-height: 1; }
   .topbox { padding-top: 16px; }
   .topbox .panicwrap { min-width: 215px; align-items: flex-end; flex: none; }
   .brand > div:first-child { display: inline-block; transform: scaleY(1.35); transform-origin: top right; }
@@ -632,7 +633,7 @@
     [...text].forEach((ch, n) => {
       const on = SEGS[ch] || '';
       out += `<g transform="translate(${n * W + 2 + slant},0) skewX(-9)">`;
-      for (const sg of 'abcdefg') out += `<polygon points="${shape[sg]}" fill="${on.includes(sg) ? '#ff0040' : '#2a0612'}"${on.includes(sg) ? ' style="filter:drop-shadow(0 0 3px #ff0040)"' : ''}/>`;
+      for (const sg of 'abcdefg') out += `<polygon points="${shape[sg]}" fill="${on.includes(sg) ? '#ff0038' : '#2a0510'}"${on.includes(sg) ? ' style="filter:drop-shadow(0 0 1px #ff0038) drop-shadow(0 0 3px #ff0038)"' : ''}/>`;
       out += '</g>';
     });
     return out + '</svg>';
