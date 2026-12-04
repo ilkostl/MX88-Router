@@ -26,5 +26,7 @@ The main page (`index.html`) is the live version. Earlier and newer builds sit n
 | `v6.html` | X-Touch feedback fix (same as the live page on 4 Dec 2026) |
 | `v7.html` | Title "YAMAHA MX ROUTER", lit Mute button stays bright on a dimmed strip, X-Touch button lights restored after release, muted strips gently dimmed |
 | `v8.html` | v7 plus a level meter beside each fader (green, yellow, red; shows playing activity, not audio), fader and meter centred together |
+| `v9.html` | v8 with 40 thin horizontal LED bars, a little wider and softer |
+| `v10.html` | v8 with a smooth, soft glow behind each fader instead of LEDs; fader back in the centre |
 
 All versions share the same saved presets and MIDI Learn links in the browser.
