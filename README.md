@@ -28,5 +28,7 @@ The main page (`index.html`) is the live version. Earlier and newer builds sit n
 | `v8.html` | v7 plus a level meter beside each fader (green, yellow, red; shows playing activity, not audio), fader and meter centred together |
 | `v9.html` | v8 with 40 thin horizontal LED bars, wider and softer; fader and meter set slightly left of centre |
 | `v10.html` | v8 with a smooth, narrow blue glow behind each fader instead of LEDs; fader back in the centre |
+| `v9.1.html` | v9 with the original bar width, fader centred under its value, slightly bluer green |
+| `v10.1.html` | v10 with the glow in green again, a touch bluer than v8's green |
 
 All versions share the same saved presets and MIDI Learn links in the browser.
