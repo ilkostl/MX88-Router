@@ -24,7 +24,6 @@ The main page (`index.html`) is the live version. Earlier and newer builds sit n
 | `v4.html` | New layout: performance, strips and Panic on top; EQ, ports, Learn and presets below |
 | `v5.html` | Transpose per strip (and Note Shift for keyboard-played strips), slanted red display, signature |
 | `v6.html` | X-Touch feedback fix (same as the live page on 4 Dec 2026) |
-| `v7.html` | Title "YAMAHA MX ROUTER", lit Mute button stays bright on a dimmed strip, X-Touch button lights restored after release |
-| `v8.html` | Same as v7, muted strips slightly less dark (between v6 and v7) |
+| `v7.html` | Title "YAMAHA MX ROUTER", lit Mute button stays bright on a dimmed strip, X-Touch button lights restored after release, muted strips gently dimmed |
 
 All versions share the same saved presets and MIDI Learn links in the browser.
