@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>MX88 Router</title>
+<title>MX Router</title>
 <style>
   :root {
     --bg: #15171b;
@@ -71,7 +71,13 @@
     background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
     padding: 6px 5px 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0;
   }
-  .strip.dimmed { opacity: .55; }
+  /* dimmed strip: a dark veil over everything except a lit Mute button, which stays full brightness */
+  .strip { position: relative; isolation: isolate; }
+  .strip.dimmed::after {
+    content: ""; position: absolute; inset: -4px -1px -1px; border-radius: 10px;
+    background: var(--bg); opacity: .6; pointer-events: none; z-index: 1;
+  }
+  .strip.dimmed .ms.mute.on { position: relative; z-index: 2; }
   .strip .top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
   .strip .num { font-weight: 700; font-size: 13px; color: var(--dim); padding-left: 3px; }
   .hidebtn { padding: 0 7px; font-size: 14px; line-height: 20px; color: var(--dim); background: transparent; border: none; }
@@ -279,7 +285,7 @@
 <div class="wrap">
   <!-- Top: performance, strips, panic -->
   <div class="card topbox">
-    <div class="brand" aria-hidden="true"><div>YAMAHA MX88 ROUTER</div><div class="sig">by Ilko Iliev</div></div>
+    <div class="brand" aria-hidden="true"><div>YAMAHA MX ROUTER</div><div class="sig">by Ilko Iliev</div></div>
     <div class="perf">
       <button id="perfDown10" title="Back 10">−10</button><button id="perfDown" title="Previous performance">−</button>
       <span class="perflabel">PERFORMANCE NUMBER</span>
@@ -354,7 +360,7 @@
       <ol>
         <li>Open in <b>Google Chrome</b> on a computer, or in a Web MIDI app on the iPad. Allow MIDI and SysEx.</li>
         <li>Each strip listens on its <b>In</b> channel (None, 1–16 or Omni) and plays on its <b>Out</b> channel. Strips whose Out is a channel the keyboard plays itself (1 and 2 by default) never get copied notes.</li>
-        <li>Performance: − and + step through the MX88's performances (shown 001–128 like the keyboard). Tap the red number to type one. If the keyboard doesn't follow, change a performance on the keyboard once so the page learns its bank messages.</li>
+        <li>Performance: − and + step through the keyboard's performances (shown 001–128 like the keyboard). Tap the red number to type one. If the keyboard doesn't follow, change a performance on the keyboard once so the page learns its bank messages.</li>
         <li>Mute stops new notes on that strip; notes already sounding still release normally, so nothing hangs. On keyboard-played channels, mute turns the volume down instead.</li>
         <li>Solo: when any strip is soloed, only soloed strips play. Hidden strips count as muted.</li>
         <li>Change a strip's MIDI channel with its CH box. Several strips may share a channel.</li>
@@ -1207,7 +1213,7 @@
     dlg.classList.remove('hidden');
   }
   function exportText() {
-    return JSON.stringify({ app: 'MX88 Router', version: 2, exported: new Date().toISOString(),
+    return JSON.stringify({ app: 'MX Router', version: 2, exported: new Date().toISOString(),
       presets: presets.items, current: state, midiLearn: mapping }, null, 2);
   }
   function openExport() {
@@ -1219,7 +1225,7 @@
   function doImport(text) {
     let data;
     try { data = JSON.parse(text); } catch (e) { alert('That text is not a valid export.'); return; }
-    if (!data || typeof data !== 'object' || !data.presets) { alert('That does not look like an MX88 Router export.'); return; }
+    if (!data || typeof data !== 'object' || !data.presets) { alert('That does not look like an MX Router export.'); return; }
     let n = 0;
     for (const [name, p] of Object.entries(data.presets)) { presets.items[String(name).slice(0, 40)] = normalize(p); n++; }
     savePresets(); renderPresets();
@@ -1244,7 +1250,7 @@
         const a = document.createElement('a');
         const d = new Date(), pad = n => String(n).padStart(2, '0');
         a.href = URL.createObjectURL(blob);
-        a.download = `MX88 Router presets ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+        a.download = `MX Router presets ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
         document.body.append(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       } catch (e) { alert('Download is not available here. Use Copy instead.'); }
