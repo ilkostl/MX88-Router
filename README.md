@@ -11,3 +11,19 @@ A browser-based MIDI layer router for the Yamaha MX88, using Web MIDI.
 
 Open `index.html` in Google Chrome or Edge (desktop or Android), or in an iPad browser that adds Web MIDI.
 Allow MIDI and SysEx when the browser asks.
+
+## Versions
+
+The main page (`index.html`) is the live version. Earlier and newer builds sit next to it, so you can open any of them by adding the file name to the end of the page address, e.g. `.../v7.html`.
+
+| File | What it is |
+|---|---|
+| `v1.html` | First version: 8 fixed strips, channel 1 copied to 3–8, MIDI Learn |
+| `v2.html` | 16 identical strips with mute/solo, names, channel select, show/hide, presets with export/import |
+| `v3.html` | Per-strip In/Out channels (None/Omni), performance selector, strip colours, several controllers |
+| `v4.html` | New layout: performance, strips and Panic on top; EQ, ports, Learn and presets below |
+| `v5.html` | Transpose per strip (and Note Shift for keyboard-played strips), slanted red display, signature |
+| `v6.html` | X-Touch feedback fix (same as the live page on 4 Dec 2026) |
+| `v7.html` | Title "YAMAHA MX ROUTER", lit Mute button stays bright on a dimmed strip, X-Touch button lights restored after release |
+
+All versions share the same saved presets and MIDI Learn links in the browser.

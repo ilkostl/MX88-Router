@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MX Router v1</title>
+<style>
+  :root {
+    --bg: #15171b;
+    --panel: #1e2127;
+    --panel2: #252931;
+    --line: #333844;
+    --text: #e9eaee;
+    --dim: #8d93a0;
+    --accent: #f2a427;
+    --mute: #ff4d55;
+    --ok: #3fb950;
+    --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 20px 16px 40px;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+  h1 small { color: var(--dim); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .status { padding: 6px 12px; border-radius: 999px; background: var(--panel2); color: var(--dim); font-size: 13px; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .ports { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+  @media (max-width: 680px) { .ports { grid-template-columns: 1fr; } }
+  label.f { display: block; font-size: 12px; color: var(--dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .6px; }
+  select, button {
+    font: inherit; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  }
+  select { width: 100%; }
+  button { cursor: pointer; }
+  button:hover { border-color: #4a5060; }
+
+  .mixer { display: grid; grid-template-columns: repeat(8, minmax(84px, 1fr)); gap: 10px; overflow-x: auto; }
+  .strip {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 84px;
+  }
+  .strip .ch { font-weight: 700; font-size: 15px; }
+  .strip .name { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; height: 14px; }
+  .strip .val { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--accent); }
+  input[type=range].fader {
+    writing-mode: vertical-lr; direction: rtl;
+    width: 34px; height: 190px; accent-color: var(--accent); cursor: pointer;
+  }
+  .mutebtn {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 12px; letter-spacing: .6px;
+  }
+  .led { width: 10px; height: 10px; border-radius: 50%; background: #3a2124; box-shadow: inset 0 0 2px #000; }
+  .mutebtn.on { border-color: var(--mute); color: var(--mute); }
+  .mutebtn.on .led { background: var(--mute); box-shadow: 0 0 8px var(--mute); }
+  .volonly { font-size: 11px; color: var(--dim); height: 34px; display: flex; align-items: center; text-align: center; }
+  .testbtn { font-size: 11px; padding: 4px 8px; color: var(--dim); }
+  .tone { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; }
+  .tone label { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
+  .tone input { width: 72px; accent-color: #6cb6ff; }
+  .tone .tv { font-size: 11px; color: #6cb6ff; font-variant-numeric: tabular-nums; }
+
+  .eq { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; align-items: center; }
+  .eqrow { display: grid; grid-template-columns: 90px 1fr 60px; gap: 10px; align-items: center; }
+  .eqrow span.n { color: var(--dim); font-size: 13px; }
+  .eqrow input { width: 100%; accent-color: #6cb6ff; }
+  .eqrow output { text-align: right; color: #6cb6ff; font-variant-numeric: tabular-nums; }
+  .note { color: var(--dim); font-size: 12px; margin-top: 10px; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ports { grid-template-columns: 1fr 1fr 1fr auto; }
+  @media (max-width: 820px) { .ports { grid-template-columns: 1fr; } }
+
+  .learnbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .learnbtn { font-weight: 700; letter-spacing: .6px; }
+  body.learning .learnbtn { background: #13324f; border-color: #6cb6ff; color: #cfe6ff; }
+  .hidden { display: none; }
+  body.learning #clearMapBtn { display: inline-block; }
+  body.learning [data-target] { outline: 2px dashed #6cb6ff; outline-offset: 3px; cursor: crosshair; }
+  body.learning [data-target].picked { outline: 3px solid var(--accent); }
+  .maptag { font-size: 10px; color: #6cb6ff; min-height: 13px; text-align: center; white-space: nowrap; }
+  .maptag:empty { visibility: hidden; }
+  [data-target].got { animation: got .7s ease-out; }
+  @keyframes got { from { box-shadow: 0 0 0 6px rgba(108,182,255,.6); } to { box-shadow: 0 0 0 0 rgba(108,182,255,0); } }
+  .panicwrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .autoread { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--dim); font-size: 13px; cursor: pointer; }
+  .autoread input { accent-color: var(--accent); }
+  .strip.flash .val { animation: flash .6s ease-out; }
+  @keyframes flash { from { color: #fff; text-shadow: 0 0 8px var(--accent); } to { color: var(--accent); text-shadow: none; } }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .panic { background: #4a1418; border-color: var(--mute); color: #ffd7d9; font-weight: 700; letter-spacing: 1px; padding: 10px 18px; }
+  .panic:hover { background: #5c181d; }
+  .hint { color: var(--dim); font-size: 12px; }
+
+  .log {
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #b9c0cc;
+    background: #101215; border-radius: 8px; padding: 10px; height: 180px; overflow-y: auto; white-space: pre;
+  }
+  details summary { cursor: pointer; color: var(--dim); }
+  ol { margin: 6px 0 0 18px; padding: 0; }
+  ol li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MX88 Router Test <small>channel 1 → channels 3–8</small></h1>
+    <div id="status" class="status">Starting…</div>
+  </header>
+
+  <div class="card">
+    <div class="ports">
+      <div>
+        <label class="f" for="inSel">From keyboard (MIDI in)</label>
+        <select id="inSel"></select>
+      </div>
+      <div>
+        <label class="f" for="outSel">To keyboard (MIDI out)</label>
+        <select id="outSel"></select>
+      </div>
+      <div>
+        <label class="f" for="ctlSel">Controller (optional)</label>
+        <select id="ctlSel"></select>
+      </div>
+      <div class="btns">
+        <button id="readBtn" title="Ask the keyboard for each part's saved volume and move the faders to match">Read from keyboard</button>
+        <button id="syncBtn" title="Send the current position of every fader to the keyboard">Send to keyboard</button>
+      </div>
+    </div>
+    <label class="autoread"><input type="checkbox" id="autoRead" checked> Read automatically when I change banks on the keyboard</label>
+  </div>
+
+  <div class="card learnbar">
+    <button id="learnBtn" class="learnbtn">MIDI Learn</button>
+    <span id="learnMsg" class="hint">Pick a controller above, press MIDI Learn, click a fader, knob or button here, then move a control on your controller.</span>
+    <button id="clearMapBtn" class="hidden">Clear all links</button>
+  </div>
+
+  <div class="card">
+    <div class="mixer" id="mixer"></div>
+  </div>
+
+  <div class="card">
+    <label class="f">Master EQ (whole keyboard)</label>
+    <div class="eq">
+      <div class="eqrow">
+        <span class="n">Low</span>
+        <input type="range" id="eqLow" min="-12" max="12" step="1" value="0" aria-label="Master EQ low gain">
+        <output id="eqLowV">0 dB</output>
+      </div>
+      <div class="eqrow">
+        <span class="n">High</span>
+        <input type="range" id="eqHigh" min="-12" max="12" step="1" value="0" aria-label="Master EQ high gain">
+        <output id="eqHighV">0 dB</output>
+      </div>
+      <div><button id="eqFlat">Flat</button></div>
+    </div>
+    <div class="note">The MX88 has no separate bass/treble per part, so each layer gets a Tone knob (brightness) instead. These two sliders use the keyboard's Master EQ and affect everything, piano and bass included.</div>
+  </div>
+
+  <div class="card">
+    <div class="actions">
+      <div class="panicwrap"><button class="panic" id="panicBtn" data-target="panic">PANIC</button><span class="maptag" data-tag="panic"></span></div>
+      <span class="hint">Keys 3–8 toggle mutes · Esc = panic · "Test" plays a short C on that channel</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="f">MIDI monitor</label>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>How to run the test</summary>
+      <ol>
+        <li>Open this file in <b>Google Chrome</b> (Safari has no Web MIDI). Allow MIDI when Chrome asks.</li>
+        <li>Connect the MX88 to the Mac by USB. Pick it in both boxes above (it usually picks itself).</li>
+        <li>Keep Local Control <b>on</b>. Put your piano on part 1, bass on part 2, and layer sounds on parts 3–8.</li>
+        <li>Press "Test" on strips 3–8 one by one: each should play its own sound.</li>
+        <li>Play the keys: you should hear the piano plus all unmuted layers. Move the faders: each part's volume should follow.</li>
+        <li>Hold a chord with the sustain pedal, mute a layer, release the pedal: that layer should fade away and stay silent.</li>
+        <li>Turn a layer's Tone knob while holding a chord: that layer should get darker or brighter (double-click to reset).</li>
+        <li>Change bank on the keyboard: the faders should jump to that bank's saved part volumes. If they don't, press "Read from keyboard".</li>
+        <li>Controller: plug in your X-Touch Mini, pick it in the "Controller" box, press <b>MIDI Learn</b>, click a fader, Tone knob, mute or Panic, then turn or press the control you want. Press <b>Done</b> when finished. Links are remembered next time.</li>
+        <li>Move the Master EQ sliders: the whole keyboard's lows and highs should change. Chrome must be allowed to use SysEx for this.</li>
+      </ol>
+    </details>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SRC = 0;                         // MIDI channel 1 (0-based)
+  const LAYERS = [2, 3, 4, 5, 6, 7];     // MIDI channels 3–8 (0-based)
+  const NAMES = ['Piano', 'Bass', 'Layer', 'Layer', 'Layer', 'Layer', 'Layer', 'Layer'];
+
+  const $ = id => document.getElementById(id);
+  const inSel = $('inSel'), outSel = $('outSel'), statusEl = $('status'), logEl = $('log');
+
+  let access = null, input = null, output = null;
+  const muted = new Set();
+  const volume = Array(8).fill(100);
+  const tone = Array(8).fill(64);
+  let sysexOK = false;
+  const muteButtons = {};
+  const ui = [];   // per strip: { strip, fader, val, toneKnob, toneVal }
+
+  // ---------- UI ----------
+  function setStatus(text, kind) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  const logLines = [];
+  function log(text) {
+    const t = new Date();
+    const stamp = t.toTimeString().slice(0, 8) + '.' + String(t.getMilliseconds()).padStart(3, '0');
+    logLines.push(stamp + '  ' + text);
+    if (logLines.length > 200) logLines.shift();
+    logEl.textContent = logLines.join('\n');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function describe(d) {
+    const type = d[0] & 0xF0, ch = (d[0] & 0x0F) + 1;
+    switch (type) {
+      case 0x90: return d[2] ? `ch${ch} note on  ${d[1]} vel ${d[2]}` : `ch${ch} note off ${d[1]}`;
+      case 0x80: return `ch${ch} note off ${d[1]}`;
+      case 0xB0: return `ch${ch} CC${d[1]} = ${d[2]}`;
+      case 0xC0: return `ch${ch} program ${d[1]}`;
+      case 0xD0: return `ch${ch} pressure ${d[1]}`;
+      case 0xE0: return `ch${ch} pitch bend ${(d[2] << 7 | d[1]) - 8192}`;
+      default:   return `ch${ch} ${Array.from(d).map(b => b.toString(16).padStart(2, '0')).join(' ')}`;
+    }
+  }
+
+  function buildMixer() {
+    const mixer = $('mixer');
+    for (let i = 0; i < 8; i++) {
+      const strip = document.createElement('div');
+      strip.className = 'strip';
+
+      const ch = document.createElement('div'); ch.className = 'ch'; ch.textContent = 'CH ' + (i + 1);
+      const name = document.createElement('div'); name.className = 'name'; name.textContent = NAMES[i];
+      const val = document.createElement('div'); val.className = 'val'; val.textContent = volume[i];
+
+      const fader = document.createElement('input');
+      fader.type = 'range'; fader.min = 0; fader.max = 127; fader.value = volume[i]; fader.className = 'fader';
+      fader.setAttribute('aria-label', 'Channel ' + (i + 1) + ' volume');
+      fader.dataset.target = 'vol:' + i;
+      fader.addEventListener('input', () => setVolume(i, +fader.value, 'ui'));
+      const faderTag = tagFor('vol:' + i);
+
+      const toneBox = document.createElement('div');
+      toneBox.className = 'tone';
+      ui[i] = { strip, fader, val, toneKnob: null, toneVal: null };
+      if (LAYERS.includes(i)) {
+        const tl = document.createElement('label'); tl.textContent = 'Tone';
+        const tk = document.createElement('input');
+        tk.type = 'range'; tk.min = 0; tk.max = 127; tk.value = 64;
+        tk.setAttribute('aria-label', 'Channel ' + (i + 1) + ' tone');
+        const tv = document.createElement('div'); tv.className = 'tv'; tv.textContent = '0';
+        tk.dataset.target = 'tone:' + i;
+        tk.addEventListener('input', () => setTone(i, +tk.value, 'ui'));
+        tk.addEventListener('dblclick', () => { if (!learning) setTone(i, 64, 'ui'); });
+        toneBox.append(tl, tk, tv, tagFor('tone:' + i));
+        ui[i].toneKnob = tk; ui[i].toneVal = tv;
+      }
+
+      strip.append(ch, name, toneBox, val, fader, faderTag);
+
+      if (LAYERS.includes(i)) {
+        const mb = document.createElement('button');
+        mb.className = 'mutebtn';
+        mb.innerHTML = '<span class="led"></span>MUTE';
+        mb.dataset.target = 'mute:' + i;
+        mb.addEventListener('click', () => toggleMute(i));
+        muteButtons[i] = mb;
+        strip.append(mb, tagFor('mute:' + i));
+      } else {
+        const v = document.createElement('div'); v.className = 'volonly'; v.textContent = 'volume only';
+        strip.append(v);
+      }
+
+      const tb = document.createElement('button');
+      tb.className = 'testbtn'; tb.textContent = 'Test';
+      tb.addEventListener('click', () => testNote(i));
+      strip.append(tb);
+
+      mixer.append(strip);
+    }
+  }
+
+  function tagFor(target) {
+    const s = document.createElement('span');
+    s.className = 'maptag'; s.dataset.tag = target;
+    return s;
+  }
+
+  // ---------- Central setters (page, keyboard and controller all go through these) ----------
+  // src: 'ui' = mouse on the page, 'ctl' = hardware controller, 'kbd' = value came from the keyboard
+  function setVolume(i, v, src) {
+    volume[i] = v;
+    ui[i].fader.value = v; ui[i].val.textContent = v;
+    if (src !== 'kbd') send([0xB0 | i, 7, v]);
+    if (src !== 'ctl') feedback('vol:' + i, v);
+  }
+
+  function setTone(i, v, src) {
+    tone[i] = v;
+    if (ui[i].toneKnob) { ui[i].toneKnob.value = v; ui[i].toneVal.textContent = (v - 64 > 0 ? '+' : '') + (v - 64); }
+    if (src !== 'kbd') send([0xB0 | i, 74, v]);   // CC74 Brightness = filter cutoff offset for this part
+    if (src !== 'ctl') feedback('tone:' + i, v);
+  }
+
+  function toggleMute(i) {
+    if (muted.has(i)) muted.delete(i); else muted.add(i);
+    muteButtons[i].classList.toggle('on', muted.has(i));
+    feedback('mute:' + i, muted.has(i) ? 127 : 0);
+    log(`CH ${i + 1} ${muted.has(i) ? 'MUTED' : 'unmuted'}`);
+  }
+
+  // ---------- Hardware controller + MIDI Learn ----------
+  const MAP_KEY = 'mx88router.map.v1', CTL_KEY = 'mx88router.ctl.v1';
+  let ctlIn = null, ctlOut = null, learning = false, picked = null;
+  let mapping = {};   // target -> { kind: 'cc' | 'note' | 'pb', ch, num }
+  try { mapping = JSON.parse(localStorage.getItem(MAP_KEY) || '{}') || {}; } catch (e) { mapping = {}; }
+
+  function saveMapping() { try { localStorage.setItem(MAP_KEY, JSON.stringify(mapping)); } catch (e) {} }
+
+  function srcLabel(m) {
+    if (!m) return '';
+    const ch = 'ch' + (m.ch + 1);
+    return m.kind === 'cc' ? `CC${m.num} ${ch}` : m.kind === 'note' ? `Note ${m.num} ${ch}` : `Bend ${ch}`;
+  }
+
+  function targetLabel(t) {
+    const [k, n] = t.split(':');
+    return k === 'panic' ? 'Panic' : `${k === 'vol' ? 'Volume' : k === 'tone' ? 'Tone' : 'Mute'} CH ${+n + 1}`;
+  }
+
+  function renderTags() {
+    document.querySelectorAll('[data-tag]').forEach(el => { el.textContent = srcLabel(mapping[el.dataset.tag]); });
+  }
+
+  function findTarget(kind, ch, num) {
+    for (const t in mapping) {
+      const m = mapping[t];
+      if (m.kind === kind && m.ch === ch && (kind === 'pb' || m.num === num)) return t;
+    }
+    return null;
+  }
+
+  function setLearnMsg(text) { $('learnMsg').textContent = text; }
+
+  function setLearning(on) {
+    learning = on;
+    document.body.classList.toggle('learning', on);
+    $('learnBtn').textContent = on ? 'Done' : 'MIDI Learn';
+    pick(null);
+    if (on) setLearnMsg(ctlIn ? 'Click a fader, Tone knob, mute or Panic on the page, then move a control on your controller.'
+                              : 'Pick your controller in the "Controller" box first.');
+    else setLearnMsg(Object.keys(mapping).length ? `${Object.keys(mapping).length} controls linked. Press MIDI Learn to change them.`
+                                                 : 'Pick a controller above, press MIDI Learn, click a fader, knob or button here, then move a control on your controller.');
+  }
+
+  function pick(el) {
+    document.querySelectorAll('[data-target].picked').forEach(x => x.classList.remove('picked'));
+    picked = el ? el.dataset.target : null;
+    if (el) {
+      el.classList.add('picked');
+      setLearnMsg(`${targetLabel(picked)}: now move a control on your controller (Delete removes its link)`);
+    }
+  }
+
+  function assign(target, m) {
+    for (const t in mapping) {   // one controller control drives one thing
+      const o = mapping[t];
+      if (o.kind === m.kind && o.ch === m.ch && (m.kind === 'pb' || o.num === m.num)) delete mapping[t];
+    }
+    mapping[target] = m;
+    saveMapping(); renderTags();
+    const el = document.querySelector(`[data-target="${target}"]`);
+    if (el) { el.classList.remove('got'); void el.offsetWidth; el.classList.add('got'); }
+    log(`Linked ${srcLabel(m)} → ${targetLabel(target)}`);
+    setLearnMsg(`Linked ${srcLabel(m)} to ${targetLabel(target)}. Click the next one, or press Done.`);
+    pick(null);
+    pushAllFeedback();
+  }
+
+  // Send the current value back to the controller so its lights and knob rings match
+  function feedback(target, v) {
+    const m = mapping[target];
+    if (!m || !ctlOut) return;
+    try {
+      if (m.kind === 'cc') ctlOut.send([0xB0 | m.ch, m.num, v]);
+      else if (m.kind === 'note') ctlOut.send([0x90 | m.ch, m.num, v]);
+      else ctlOut.send([0xE0 | m.ch, 0, v]);
+    } catch (e) {}
+  }
+
+  function pushAllFeedback() {
+    for (let i = 0; i < 8; i++) feedback('vol:' + i, volume[i]);
+    for (const c of LAYERS) { feedback('tone:' + c, tone[c]); feedback('mute:' + c, muted.has(c) ? 127 : 0); }
+  }
+
+  function fromController(d) {
+    const st = d[0];
+    if (st >= 0xF0) return;
+    const type = st & 0xF0, ch = st & 0x0F;
+    let kind, num, v;
+    if (type === 0xB0) { kind = 'cc'; num = d[1]; v = d[2]; }
+    else if (type === 0x90) { kind = 'note'; num = d[1]; v = d[2]; }
+    else if (type === 0x80) { kind = 'note'; num = d[1]; v = 0; }
+    else if (type === 0xE0) { kind = 'pb'; num = 0; v = d[2]; }   // some faders send pitch bend
+    else return;
+
+    if (learning) {
+      if (picked && v > 0) assign(picked, { kind, ch, num });
+      else if (!picked && v > 0) setLearnMsg(`Controller sent ${srcLabel({ kind, ch, num })}. Click something on the page first.`);
+      return;
+    }
+
+    const t = findTarget(kind, ch, num);
+    if (!t) return;
+    const [k, n] = t.split(':'), i = +n;
+    if (k === 'vol') setVolume(i, v, 'ctl');
+    else if (k === 'tone') setTone(i, v, 'ctl');
+    else if (k === 'mute') { if (v > 0) toggleMute(i); }       // buttons toggle on press, release ignored
+    else if (k === 'panic') { if (v > 0) panic(); }
+  }
+
+  function pickController() {
+    if (ctlIn) ctlIn.onmidimessage = null;
+    const id = $('ctlSel').value;
+    ctlIn = id ? access.inputs.get(id) : null;
+    ctlOut = null;
+    if (ctlIn && input && ctlIn.id === input.id) {
+      log('The controller must be a different device from the keyboard'); ctlIn = null; $('ctlSel').value = '';
+    }
+    if (ctlIn) {
+      ctlIn.onmidimessage = e => fromController(e.data);
+      for (const p of access.outputs.values()) if (p.name === ctlIn.name) ctlOut = p;   // same device, for lights
+      log('Controller: ' + ctlIn.name + (ctlOut ? ' (lights on)' : ''));
+      try { localStorage.setItem(CTL_KEY, ctlIn.name); } catch (e) {}
+      pushAllFeedback();
+    } else {
+      try { localStorage.removeItem(CTL_KEY); } catch (e) {}
+    }
+    if (learning) setLearning(true);
+  }
+
+  // ---------- MIDI out ----------
+  function send(bytes) {
+    if (!output) return;
+    try { output.send(bytes); } catch (e) { log('send error: ' + e.message); }
+  }
+
+  function testNote(i) {
+    if (!output) { log('No output selected'); return; }
+    send([0x90 | i, 60, 100]);
+    log(`test note → ch${i + 1}`);
+    setTimeout(() => send([0x80 | i, 60, 0]), 600);
+  }
+
+  function panic() {
+    for (let c = 0; c < 8; c++) {
+      send([0xB0 | c, 64, 0]);   // sustain off
+      send([0xB0 | c, 123, 0]);  // all notes off
+      send([0xB0 | c, 120, 0]);  // all sound off
+    }
+    log('PANIC sent on channels 1–8');
+  }
+
+  function syncFaders() {
+    for (let c = 0; c < 8; c++) send([0xB0 | c, 7, volume[c]]);
+    for (const c of LAYERS) send([0xB0 | c, 74, tone[c]]);
+    log('Fader and tone positions sent');
+  }
+
+  // Yamaha MX parameter change: F0 43 1n 7F 17 ah am al dd F7
+  // Master EQ: Low Gain = 36 10 00, High Gain = 36 10 10, data 34–4C (-12..+12 dB, 40 = 0 dB)
+  function masterEQ(addrLow, db) {
+    if (!output) return;
+    if (!sysexOK) { log('Master EQ needs SysEx permission — reload and allow it in Chrome'); return; }
+    send([0xF0, 0x43, 0x10, 0x7F, 0x17, 0x36, 0x10, addrLow, 0x40 + db, 0xF7]);
+    log(`Master EQ ${addrLow === 0 ? 'low' : 'high'} ${db > 0 ? '+' : ''}${db} dB`);
+  }
+
+  function setupEQ() {
+    const bind = (id, addr) => {
+      const el = $(id), out = $(id + 'V');
+      el.addEventListener('input', () => {
+        const db = +el.value;
+        out.textContent = (db > 0 ? '+' : '') + db + ' dB';
+        masterEQ(addr, db);
+      });
+      return el;
+    };
+    const low = bind('eqLow', 0x00), high = bind('eqHigh', 0x10);
+    $('eqFlat').addEventListener('click', () => {
+      for (const el of [low, high]) { el.value = 0; el.dispatchEvent(new Event('input')); }
+    });
+  }
+
+  // ---------- Read part volumes back from the keyboard ----------
+  // Parameter Request: F0 43 3n 7F 17 37 pp 0E F7  (Multi Part pp, address 0E = Volume)
+  // The keyboard answers with a Parameter Change: F0 43 1n 7F 17 37 pp 0E dd F7
+  let readTimer = null, replies = 0, waiting = false;
+
+  function showVolume(i, v) {
+    setVolume(i, v, 'kbd');
+    ui[i].strip.classList.remove('flash'); void ui[i].strip.offsetWidth; ui[i].strip.classList.add('flash');
+  }
+
+  function centerTones() {
+    for (const c of LAYERS) setTone(c, 64, 'kbd');
+  }
+
+  function readFromKeyboard(reason) {
+    if (!output || !input) { log('Pick the keyboard in both boxes first'); return; }
+    if (!sysexOK) { log('Reading needs SysEx permission — reload and allow it in Chrome'); return; }
+    replies = 0; waiting = true;
+    log('Reading part volumes from keyboard' + (reason ? ' (' + reason + ')' : '') + '…');
+    for (let p = 0; p < 8; p++) {
+      setTimeout(() => send([0xF0, 0x43, 0x30, 0x7F, 0x17, 0x37, p, 0x0E, 0xF7]), p * 25);
+    }
+    setTimeout(() => {
+      if (waiting && replies === 0) log('No answer from the keyboard. It may not reply to requests over this port.');
+      else if (waiting) log(`Got ${replies} of 8 part volumes`);
+      waiting = false;
+    }, 1200);
+  }
+
+  function scheduleRead(reason) {
+    clearTimeout(readTimer);
+    readTimer = setTimeout(() => readFromKeyboard(reason), 300);   // let the keyboard finish loading the bank
+  }
+
+  // Returns true if the message was a reply we handled
+  function handleSysex(d) {
+    if (d.length >= 10 && d[1] === 0x43 && (d[2] & 0xF0) === 0x10 && d[3] === 0x7F && d[4] === 0x17
+        && d[5] === 0x37 && d[7] === 0x0E) {
+      const part = d[6], v = d[8];
+      if (part < 8) {
+        showVolume(part, v);
+        replies++;
+        log(`CH ${part + 1} volume on keyboard = ${v}`);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function incoming(d) {
+    if (d[0] === 0xF0) { handleSysex(d); return; }
+    // A program change from the keyboard means a new bank/performance was picked
+    if ((d[0] & 0xF0) === 0xC0) {
+      log('in  ' + describe(d) + ' (bank change)');
+      centerTones();   // the keyboard resets controllers on a voice change, so Tone goes back to 0
+      if ($('autoRead').checked) scheduleRead('bank change');
+      return;
+    }
+    route(d);
+  }
+
+  // ---------- Router logic ----------
+  function route(d) {
+    const status = d[0];
+    if (status >= 0xF0) return;              // ignore clock, active sensing, sysex
+    const type = status & 0xF0, ch = status & 0x0F;
+    if (ch !== SRC) return;                  // only listen to channel 1 (bass on ch 2 is ignored)
+
+    log('in  ' + describe(d));
+
+    switch (type) {
+      case 0x90:
+        if (d[2] > 0) {
+          // New notes go only to unmuted layers
+          for (const c of LAYERS) if (!muted.has(c)) send([0x90 | c, d[1], d[2]]);
+        } else {
+          // Note-offs go to every layer, muted or not: no hanging notes
+          for (const c of LAYERS) send([0x80 | c, d[1], 0]);
+        }
+        break;
+      case 0x80:
+        for (const c of LAYERS) send([0x80 | c, d[1], d[2]]);
+        break;
+      case 0xB0:
+        // Never copy channel volume (our faders own it) or bank select (would change layer sounds)
+        // Also skip CC74 (brightness): each layer's Tone knob owns it
+        if (d[1] === 7 || d[1] === 0 || d[1] === 32 || d[1] === 74) return;
+        // Sustain, mod wheel and the rest go to every layer, so muted parts still release properly
+        for (const c of LAYERS) send([0xB0 | c, d[1], d[2]]);
+        break;
+      case 0xC0:
+        return;                               // never copy program changes
+      case 0xE0:
+      case 0xD0:
+      case 0xA0:
+        for (const c of LAYERS) send([type | c, ...Array.from(d).slice(1)]);
+        break;
+    }
+  }
+
+  // ---------- Ports ----------
+  function fillSelect(sel, ports, currentId) {
+    sel.innerHTML = '';
+    const none = document.createElement('option'); none.value = ''; none.textContent = '— none —';
+    sel.append(none);
+    for (const p of ports.values()) {
+      const o = document.createElement('option'); o.value = p.id; o.textContent = p.name;
+      sel.append(o);
+    }
+    sel.value = currentId && ports.has(currentId) ? currentId : '';
+  }
+
+  function guess(ports) {
+    for (const p of ports.values()) if (/mx|yamaha/i.test(p.name)) return p.id;
+    return '';
+  }
+
+  function refreshPorts() {
+    fillSelect(inSel, access.inputs, input && input.id);
+    fillSelect(outSel, access.outputs, output && output.id);
+    fillSelect($('ctlSel'), access.inputs, ctlIn && ctlIn.id);
+    if (ctlIn && !access.inputs.has(ctlIn.id)) { ctlIn = null; ctlOut = null; log('Controller disconnected'); }
+    if (!ctlIn) {
+      let saved = null; try { saved = localStorage.getItem(CTL_KEY); } catch (e) {}
+      if (saved) for (const p of access.inputs.values()) if (p.name === saved && (!input || p.id !== input.id)) {
+        $('ctlSel').value = p.id; pickController(); break;
+      }
+    }
+    if (!input) { const id = guess(access.inputs); if (id) { inSel.value = id; pickInput(); } }
+    if (!output) { const id = guess(access.outputs); if (id) { outSel.value = id; pickOutput(); } }
+    if (input && !access.inputs.has(input.id)) { input = null; }
+    if (output && !access.outputs.has(output.id)) { output = null; }
+    updateStatus();
+  }
+
+  function pickInput() {
+    if (input) input.onmidimessage = null;
+    input = inSel.value ? access.inputs.get(inSel.value) : null;
+    if (input) { input.onmidimessage = e => incoming(e.data); log('Listening to: ' + input.name); }
+    updateStatus();
+    if (input && output) scheduleRead('connected');
+  }
+
+  function pickOutput() {
+    output = outSel.value ? access.outputs.get(outSel.value) : null;
+    if (output) log('Sending to: ' + output.name);
+    updateStatus();
+    if (input && output) scheduleRead('connected');
+  }
+
+  function updateStatus() {
+    if (input && output) setStatus('Connected · ' + output.name, 'ok');
+    else setStatus('Pick the keyboard in both boxes', input || output ? '' : 'err');
+  }
+
+  // ---------- Start ----------
+  async function init() {
+    buildMixer();
+    inSel.addEventListener('change', pickInput);
+    outSel.addEventListener('change', pickOutput);
+    $('panicBtn').addEventListener('click', panic);
+    $('syncBtn').addEventListener('click', syncFaders);
+    $('readBtn').addEventListener('click', () => readFromKeyboard('button'));
+
+    $('ctlSel').addEventListener('change', pickController);
+    $('learnBtn').addEventListener('click', () => setLearning(!learning));
+    $('clearMapBtn').addEventListener('click', () => {
+      if (!confirm('Remove all controller links?')) return;
+      mapping = {}; saveMapping(); renderTags(); log('All controller links cleared'); setLearning(true);
+    });
+
+    // In learn mode, clicking a control picks it instead of moving it
+    const learnGrab = e => {
+      if (!learning) return;
+      const el = e.target.closest('[data-target]');
+      if (!el) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.type === 'pointerdown') pick(el.dataset.target === picked ? null : el);
+    };
+    for (const ev of ['pointerdown', 'mousedown', 'click', 'input']) document.addEventListener(ev, learnGrab, true);
+    renderTags();
+    setLearning(false);
+
+    document.addEventListener('keydown', e => {
+      if (e.target.tagName === 'SELECT') return;
+      if (learning) {
+        if (e.key === 'Escape') setLearning(false);
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) {
+          delete mapping[picked]; saveMapping(); renderTags();
+          log('Removed link for ' + targetLabel(picked)); setLearnMsg('Link removed. Click the next one, or press Done.'); pick(null);
+        }
+        return;
+      }
+      if (e.key === 'Escape') { panic(); return; }
+      const n = parseInt(e.key, 10);
+      if (n >= 3 && n <= 8) toggleMute(n - 1);
+    });
+
+    if (!navigator.requestMIDIAccess) {
+      setStatus('No Web MIDI here. Open this file in Google Chrome or Edge.', 'err');
+      return;
+    }
+    setupEQ();
+    try {
+      access = await navigator.requestMIDIAccess({ sysex: true });
+      sysexOK = true;
+    } catch (e) {
+      try {
+        access = await navigator.requestMIDIAccess({ sysex: false });
+        log('SysEx not allowed: Master EQ is disabled, everything else works');
+      } catch (e2) {
+        setStatus('MIDI access was blocked: ' + e2.message, 'err');
+        return;
+      }
+    }
+    access.onstatechange = refreshPorts;
+    refreshPorts();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
