@@ -1092,8 +1092,11 @@
     const [k, n] = t.split(':'), i = +n;
     if (k === 'vol') setVolume(i, v, 'ctl');
     else if (k === 'tone') setTone(i, v, 'ctl');
-    else if (k === 'mute') { if (v > 0) toggleMute(i); }
-    else if (k === 'solo') { if (v > 0) toggleSolo(i); }
+    else if (k === 'mute' || k === 'solo') {
+      if (v > 0) { if (k === 'mute') toggleMute(i); else toggleSolo(i); }
+      // Momentary buttons switch their own light off on release; set it back to the real state
+      else setTimeout(() => feedback(t, state.strips[i][k] ? 127 : 0), 30);
+    }
     else if (k === 'panic') { if (v > 0) panic(); }
   }
   // Find the controller's output port. Exact name first; some apps name the two sides a little differently.
