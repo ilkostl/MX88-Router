@@ -126,8 +126,8 @@
 
   /* level meter beside each fader: shows playing activity (velocity x fader level), not audio.
      v9: 40 thin horizontal bars, a little wider and softer than v8 */
-  .fader { margin-right: 16px; }   /* fader + meter centred together in the strip */
-  .meter { position: absolute; top: 14px; bottom: 14px; right: -16px; width: 11px; pointer-events: none; --m: 0; --pk: 0; }
+  .fader { margin-right: 21px; transform: translateX(-5px); }   /* fader + meter as a group, set a little left of centre */
+  .meter { position: absolute; top: 14px; bottom: 14px; right: -21px; width: 16px; pointer-events: none; --m: 0; --pk: 0; }
   .meter i {
     position: absolute; inset: 0;
     background: linear-gradient(to top, #2fbf55 0 70%, #e6bd35 70% 85%, #e5484f 85% 100%);

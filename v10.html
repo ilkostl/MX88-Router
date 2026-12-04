@@ -127,13 +127,13 @@
   /* level glow behind each fader: shows playing activity (velocity x fader level), not audio.
      v10: one smooth, soft pillar of light behind the fader, fader back in the centre */
   .fader { isolation: isolate; }
-  .meter { position: absolute; top: 14px; bottom: 14px; left: 50%; width: 58px; margin-left: -29px; z-index: -1;
+  .meter { position: absolute; top: 14px; bottom: 14px; left: 50%; width: 44px; margin-left: -22px; z-index: -1;
            pointer-events: none; --m: 0; --pk: 0; }
-  .meter b { position: absolute; inset: -4px 0 0; filter: blur(5px);
-    -webkit-mask: linear-gradient(to right, transparent, #000 32%, #000 68%, transparent);
-            mask: linear-gradient(to right, transparent, #000 32%, #000 68%, transparent); }
+  .meter b { position: absolute; inset: -4px 0 0; filter: blur(3px);
+    -webkit-mask: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
+            mask: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent); }
   .meter i { position: absolute; inset: 0;
-    background: linear-gradient(to top, #2fbf55 0 62%, #e6bd35 78%, #e5484f 94%); }
+    background: linear-gradient(to top, #4f9ee8 0 62%, #e6bd35 78%, #e5484f 94%); }
   .meter .off { display: none; }
   .meter .on { clip-path: inset(calc((1 - var(--m)) * 100%) 0 0 0); opacity: .42; }
   .meter .pk { left: 30%; right: 30%; clip-path: inset(calc((1 - var(--pk) / 100) * 100%) 0 calc(max(var(--pk) - 1, 0) / 100 * 100%) 0);
