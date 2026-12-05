@@ -532,7 +532,7 @@
     </div>
     <div class="note" id="setNote"></div>
     <div class="row">
-      <button id="setVoiceClear" title="Stop loading a sound from the router for this strip">Use performance's sound</button>
+      <button id="setVoiceClear" title="Forget the sound, Pan and effect sends the router set for this part and show what the performance has">Use performance's settings</button>
       <button id="setClose">Done</button>
     </div>
   </div>
@@ -858,7 +858,12 @@
     for (const id of ['setMsb', 'setLsb', 'setPc']) $(id).addEventListener('change', voiceEdited);
     $('setVoiceClear').addEventListener('click', () => {
       if (setFor < 0) return;
-      state.strips[setFor].voice = null; saveState(); renderStripMeta(setFor); requestVoice(state.strips[setFor].ch);
+      const s = state.strips[setFor];
+      s.voice = null; s.pan = null; s.rev = null; s.cho = null;
+      saveState(); renderStripMeta(setFor); renderPan(setFor); fillFx();
+      requestVoice(s.ch);   // sound + effect sends
+      if (output && input && sysexOK) send([0xF0, 0x43, 0x30, 0x7F, 0x17, 0x37, s.ch, 0x0F, 0xF7]);   // pan
+      log(`Strip ${setFor + 1}: using the performance's own sound, pan and effects`);
     });
     const fxBox = $('setFx');
     [['rev', 'Reverb'], ['cho', 'Chorus']].forEach(([key, label]) => {
@@ -893,7 +898,7 @@
       ? `The router loads this sound into part ${part} of the current performance. Store the performance on the keyboard to keep it there.`
       : v ? `This is the sound part ${part} has now. Change a number to load another sound into it.`
           : `Part ${part}'s current sound shows here once the keyboard answers. Type numbers to load a sound into it.`;
-    $('setVoiceClear').disabled = !s.voice;
+    $('setVoiceClear').disabled = !(s.voice || s.pan != null || s.rev != null || s.cho != null);
     fillFx();
   }
   function openSettings(i) {
