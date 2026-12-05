@@ -31,5 +31,6 @@ The main page (`index.html`) is the live version. Earlier and newer builds sit n
 | `v9.1.html` | v9 with the original bar width, fader centred under its value, slightly bluer green |
 | `v10.1.html` | v10 with the glow in green again, a touch bluer than v8's green |
 | `v11.html` | Built on v10.1. Each strip gets a Settings pop-up (In, Out, Bank MSB, Bank LSB, Program, Transpose) that can load a sound into the keyboard part. Tone becomes a knob. 5-band Master EQ gain knobs (default 100 Hz, 250 Hz, 800 Hz, 3.2 kHz and 9 kHz; tap a frequency to pick another step) (shelves on Low and High, Q 0.8 boost / 1.2 cut on the mids), saved in presets, readable from the keyboard and MIDI-learnable. EQ, Presets and MIDI Learn share one row. Hidden strips get no MIDI at all |
+| `v12.html` | Built on v11. Pan knob on every strip, v9.1 LED meters, MIDI Learn labels beside the values, tighter layout. Reverb and Chorus send per part in Settings; REV and CHO return knobs, Default and Load from MX in the EQ box. An EQ knob changes only its gain until you press Default, pick a frequency or load a preset. Changing performance reads the ticked groups (Volumes, Pan, Tone, Reverb & Chorus, EQ, Sounds, Transpose) and sends nothing; each unticked group has Read now |
 
 All versions share the same saved presets and MIDI Learn links in the browser.
