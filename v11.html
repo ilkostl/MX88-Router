@@ -592,10 +592,11 @@
     });
     return list;
   }
-  // Out channels that get controllers (sustain, wheels) from channel c: muted ones too, so they release properly
+  // Out channels that get controllers (sustain, wheels) from channel c: muted ones too, so they release properly.
+  // Hidden strips get none, except channels that still have notes held from before.
   function ctlTargets(c) {
     const set = new Set();
-    state.strips.forEach(s => { if (copies(s, c)) set.add(s.ch); });
+    state.strips.forEach(s => { if (s.visible && copies(s, c)) set.add(s.ch); });
     for (const [k, pairs] of held) if (k.startsWith(c + ':')) for (const [x] of pairs) set.add(x);
     return set;
   }
@@ -642,6 +643,9 @@
   }
   function setVisible(i, on) {
     state.strips[i].visible = on;
+    // Hiding a strip: lift its sustain pedal so nothing keeps ringing on a channel that no longer gets the pedal
+    const ch = state.strips[i].ch;
+    if (!on && !isLocal(ch) && !state.strips.some(s => s.visible && s.ch === ch)) send([0xB0 | ch, 64, 0]);
     renderVisibility();
     afterSilenceChange();
   }
@@ -1145,8 +1149,9 @@
     log('PANIC sent on all 16 channels');
   }
   function sendAll() {
-    state.strips.forEach((s, i) => { if (s.voice) sendVoice(i); });
-    state.strips.forEach((s, i) => { sendVolume(i); send([0xB0 | s.ch, 74, s.tone]); });
+    // hidden strips get nothing
+    state.strips.forEach((s, i) => { if (s.visible && s.voice) sendVoice(i); });
+    state.strips.forEach((s, i) => { if (s.visible) { sendVolume(i); send([0xB0 | s.ch, 74, s.tone]); } });
     syncNoteShift(true);
     log('Fader and Tone positions sent to the keyboard');
   }
