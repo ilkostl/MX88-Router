@@ -30,6 +30,6 @@ The main page (`index.html`) is the live version. Earlier and newer builds sit n
 | `v10.html` | v8 with a smooth, narrow blue glow behind each fader instead of LEDs; fader back in the centre |
 | `v9.1.html` | v9 with the original bar width, fader centred under its value, slightly bluer green |
 | `v10.1.html` | v10 with the glow in green again, a touch bluer than v8's green |
-| `v11.html` | Built on v10.1. Each strip gets a Settings pop-up (In, Out, Bank MSB, Bank LSB, Program, Transpose) that can load a sound into the keyboard part. Tone becomes a knob. 5-band Master EQ gain knobs at 100 Hz, 250 Hz, 800 Hz, 3.2 kHz and 9 kHz (shelves on Low and High, Q 0.8 boost / 1.2 cut on the mids), saved in presets, readable from the keyboard and MIDI-learnable. EQ, Presets and MIDI Learn share one row. Hidden strips get no MIDI at all |
+| `v11.html` | Built on v10.1. Each strip gets a Settings pop-up (In, Out, Bank MSB, Bank LSB, Program, Transpose) that can load a sound into the keyboard part. Tone becomes a knob. 5-band Master EQ gain knobs (default 100 Hz, 250 Hz, 800 Hz, 3.2 kHz and 9 kHz; tap a frequency to pick another step) (shelves on Low and High, Q 0.8 boost / 1.2 cut on the mids), saved in presets, readable from the keyboard and MIDI-learnable. EQ, Presets and MIDI Learn share one row. Hidden strips get no MIDI at all |
 
 All versions share the same saved presets and MIDI Learn links in the browser.

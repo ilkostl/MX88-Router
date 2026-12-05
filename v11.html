@@ -327,22 +327,29 @@
 
   /* bottom row: EQ | Presets | MIDI Learn */
   .bottomrow { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(150px, 220px); gap: 12px; margin-bottom: 12px; }
-  .bottomrow > .card { margin-bottom: 0; padding: 5px 12px 6px; }
+  .bottomrow > .card { margin-bottom: 0; padding: 4px 12px; }
   @media (max-width: 1060px) { .bottomrow { grid-template-columns: auto minmax(0, 1fr); } .bottomrow .learnbar { grid-column: 1 / -1; } }
   @media (max-width: 720px) { .bottomrow { grid-template-columns: 1fr; } }
-  .eqcard { display: flex; align-items: center; gap: 12px; padding-bottom: 9px !important; }
+  .eqcard { display: flex; align-items: center; gap: 12px; padding-top: 5px !important; padding-bottom: 9px !important; }
   .eqknobs { display: flex; gap: 10px; }
   .eqk { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; width: 50px; }
-  .eqk .maptag { position: absolute; left: -4px; right: -4px; bottom: -10px; min-height: 0; line-height: 10px; }
-  .eqk .en { font-size: 9px; color: var(--dim); letter-spacing: .5px; white-space: nowrap; }
-  .eqk .ef { font-size: 9px; color: var(--dim); opacity: .75; white-space: nowrap; margin-top: -1px; }
-  .eqk .ev { font-size: 11px; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .eqk .maptag { position: absolute; left: -4px; right: -4px; bottom: -9px; min-height: 0; line-height: 9px; font-size: 8px; }
+  .eqk .en { font-size: 9px; line-height: 10px; color: var(--dim); letter-spacing: .5px; white-space: nowrap; }
+  .eqk .ev { font-size: 11px; line-height: 12px; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .eqk .ef { font: inherit; font-size: 10px; line-height: 12px; color: #a3aab8; white-space: nowrap; margin-top: 2px;
+    background: #16181d; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .eqk .ef:hover { color: var(--text); border-color: #4a5060; }
+  .eqfdialog { width: min(300px, 100%); }
+  .eqfdialog select { font-size: 18px; padding: 8px 10px; text-align: center; text-align-last: center; background: #101215; }
+  .eqfdialog .row { justify-content: space-between; }
 
   /* presets: one grid, every button the same width; the name field spans two button widths */
   .bottomrow .presets.pgrid { display: grid; grid-template-columns: auto repeat(4, 78px) minmax(0, 1fr); gap: 6px; align-items: center; align-content: center; height: 100%; }
   .pgrid .plabel { grid-column: 1; margin-right: 2px; }
   .pgrid #presetSel { grid-column: 2 / span 2; width: 100%; min-width: 0; padding-top: 4px; padding-bottom: 4px; }
-  .pgrid button { width: 100%; padding: 4px 0; font-size: 13px; white-space: nowrap; text-align: center; }
+  .pgrid button { width: 100%; padding: 3px 0; font-size: 13px; white-space: nowrap; text-align: center; }
+  .pgrid #presetSel { padding-top: 3px; padding-bottom: 3px; }
+  .bottomrow .learnbtn { padding-top: 6px; padding-bottom: 6px; }
   .pgrid .r2 { grid-column: 2; }
   .pgrid #presetMsg { grid-column: 6; grid-row: 1 / span 2; font-size: 11px; line-height: 1.3; padding-left: 4px; overflow: hidden; }
   .bottomrow .prow { display: flex; gap: 6px; align-items: center; min-width: 0; }
@@ -432,7 +439,7 @@
         <li>Mute stops new notes on that strip; notes already sounding still release normally, so nothing hangs. On keyboard-played channels, mute turns the volume down instead.</li>
         <li>Solo: when any strip is soloed, only soloed strips play. Hidden strips count as muted.</li>
         <li>Tap a strip's <b>Settings</b> button to set its In and Out channel, the sound it plays (Bank MSB, Bank LSB, Program) and Transpose. Several strips may share a channel. A sound set here loads into that part of the current performance; store the performance on the keyboard to keep it there.</li>
-        <li>Tone and EQ are knobs: drag up or down to turn them, double-tap to centre, hold to type a value. The five EQ knobs set the gain of the keyboard's Master EQ bands at 100 Hz, 250 Hz, 800 Hz, 3.2 kHz and 9 kHz.</li>
+        <li>Tone and EQ are knobs: drag up or down to turn them, double-tap to centre, hold to type a value. The five EQ knobs set the gain of the keyboard's Master EQ bands (by default 100 Hz, 250 Hz, 800 Hz, 3.2 kHz and 9 kHz). Tap the frequency under a knob to pick another one; presets remember it.</li>
         <li>Presets are stored in this browser on this device. Use Export to keep a backup file or move them to another device, and Import to bring them back.</li>
         <li>MIDI Learn: tick your controllers, press MIDI Learn, click any fader, Tone, EQ knob, Mute, Solo or Panic, then move a control. Press Done when finished.</li>
       </ol>
@@ -465,6 +472,14 @@
       <button id="setVoiceClear" title="Stop loading a sound from the router for this strip">Use performance's sound</button>
       <button id="setClose">Done</button>
     </div>
+  </div>
+</div>
+<div class="overlay hidden" id="eqfBox">
+  <div class="dialog eqfdialog" role="dialog" aria-labelledby="eqfTitle">
+    <h2 id="eqfTitle"></h2>
+    <select id="eqfSel" aria-label="Frequency"></select>
+    <div class="note" id="eqfNote"></div>
+    <div class="row"><button id="eqfDefault"></button><button id="eqfClose">Done</button></div>
   </div>
 </div>
 <div class="overlay hidden" id="dlg">
@@ -507,7 +522,7 @@
     return { name: i === 0 ? 'PIANO' : i === 1 ? 'BASS' : '', inCh: 0, ch: i, tr: 0, color: '', visible: i < 8, vol: 100, tone: 64, mute: false, solo: false, voice: null };
   }
   function defaultState() {
-    return { perf: null, local: [0, 1], eq: [0, 0, 0, 0, 0], strips: Array.from({ length: N }, (_, i) => defaultStrip(i)) };
+    return { perf: null, local: [0, 1], eq: [0, 0, 0, 0, 0], eqFreq: [14, 22, 32, 44, 53], strips: Array.from({ length: N }, (_, i) => defaultStrip(i)) };
   }
   function normalize(s) {
     const d = defaultState();
@@ -518,6 +533,8 @@
       perf: clamp(s.perf, 0, 127, null),
       local: Array.isArray(s.local) ? s.local.filter(c => Number.isInteger(c) && c >= 0 && c < 16) : d.local,
       eq: Array.isArray(s.eq) && s.eq.length === 5 ? s.eq.map(v => clamp(v, -12, 12, 0)) : d.eq.slice(),
+      // allowed ranges per band, as in the Data List: Low 4–40, mids 14–54, High 28–58
+      eqFreq: d.eqFreq.map((def, b) => clamp(Array.isArray(s.eqFreq) ? s.eqFreq[b] : null, [4, 14, 14, 14, 28][b], [40, 54, 54, 54, 58][b], def)),
       strips: d.strips.map((def, i) => {
         const x = s.strips[i] || {};
         return {
@@ -1158,26 +1175,35 @@
   // ---------- Master EQ: five gain knobs on the keyboard's 5-band Master EQ (F0 43 10 7F 17 36 10 aa dd F7) ----------
   // Frequencies and shapes are set the first time a band is used in a performance; the middle bands
   // switch Q with the gain: wider (0.8) for boosts, narrower (1.2) for cuts.
+  // MX Data List, Effect Data Assign Table #3 (EQ Frequency): data value -> Hz
+  const EQ_HZ = [20, 22, 25, 28, 32, 36, 40, 45, 50, 56, 63, 70, 80, 90, 100, 110, 125, 140, 160, 180, 200, 225, 250, 280,
+    315, 355, 400, 450, 500, 560, 630, 700, 800, 900, 1000, 1100, 1200, 1400, 1600, 1800, 2000, 2200, 2500, 2800, 3200,
+    3600, 4000, 4500, 5000, 5600, 6300, 7000, 8000, 9000, 10000, 11000, 12000, 14000, 16000, 18000, 20000];
+  const hzText = d => { const hz = EQ_HZ[d]; return hz >= 1000 ? (hz / 1000).toFixed(hz % 1000 ? 1 : 0).replace(/\.0$/, '') + ' kHz' : hz + ' Hz'; };
+  // lo/hi: allowed data range for each band's frequency (Master EQ block in the Data List); def: our suggested setting
   const EQB = [
-    { name: 'Low',      short: 'LOW',    hz: '100 Hz',  base: 0x00, freq: 14, shelf: true },   // Data List table 3: 14 = 100 Hz
-    { name: 'Low-Mid',  short: 'LO MID', hz: '250 Hz',  base: 0x04, freq: 22 },                // 22 = 250 Hz
-    { name: 'Mid',      short: 'MID',    hz: '800 Hz',  base: 0x08, freq: 32 },                // 32 = 800 Hz
-    { name: 'High-Mid', short: 'HI MID', hz: '3.2 kHz', base: 0x0C, freq: 44 },                // 44 = 3.2 kHz
-    { name: 'High',     short: 'HIGH',   hz: '9 kHz',   base: 0x10, freq: 53, shelf: true },   // 53 = 9.0 kHz
+    { name: 'Low',      short: 'LOW',    base: 0x00, def: 14, lo: 4,  hi: 40, shelf: true },   // 32 Hz – 2 kHz, default 100 Hz
+    { name: 'Low-Mid',  short: 'LO MID', base: 0x04, def: 22, lo: 14, hi: 54 },                // 100 Hz – 10 kHz, default 250 Hz
+    { name: 'Mid',      short: 'MID',    base: 0x08, def: 32, lo: 14, hi: 54 },                // default 800 Hz
+    { name: 'High-Mid', short: 'HI MID', base: 0x0C, def: 44, lo: 14, hi: 54 },                // default 3.2 kHz
+    { name: 'High',     short: 'HIGH',   base: 0x10, def: 53, lo: 28, hi: 58, shelf: true },   // 500 Hz – 16 kHz, default 9 kHz
   ];
   const Q_BOOST = 8, Q_CUT = 12;   // 0.8 and 1.2
-  let eqShaped = [false, false, false, false, false], eqQ = [null, null, null, null, null];
-  function eqForget() { eqShaped = eqShaped.map(() => false); eqQ = eqQ.map(() => null); }   // a new performance brings its own EQ
+  let eqShaped = [false, false, false, false, false], eqQ = [null, null, null, null, null], eqFreqSent = [null, null, null, null, null];
+  function eqForget() {   // a new performance brings its own EQ
+    eqShaped = eqShaped.map(() => false); eqQ = eqQ.map(() => null); eqFreqSent = eqFreqSent.map(() => null);
+  }
   const eqSet = (a, v) => send([0xF0, 0x43, 0x10, 0x7F, 0x17, 0x36, 0x10, a, v, 0xF7]);
+  function sendEQFreq(b) {   // shape (shelves) and frequency, only when they still need sending
+    const B = EQB[b];
+    if (B.shelf && !eqShaped[b]) { eqSet(B.base + 3, 0); eqShaped[b] = true; }   // shape: shelving
+    if (eqFreqSent[b] !== state.eqFreq[b]) { eqSet(B.base + 1, state.eqFreq[b]); eqFreqSent[b] = state.eqFreq[b]; }
+  }
   function sendEQBand(b) {
     if (!output) return;
     if (!sysexOK) { log('Master EQ needs SysEx permission'); return; }
     const B = EQB[b], db = state.eq[b];
-    if (!eqShaped[b]) {
-      if (B.shelf) eqSet(B.base + 3, 0);   // shape: shelving
-      eqSet(B.base + 1, B.freq);
-      eqShaped[b] = true;
-    }
+    sendEQFreq(b);
     if (!B.shelf) { const q = db > 0 ? Q_BOOST : Q_CUT; if (eqQ[b] !== q) { eqSet(B.base + 2, q); eqQ[b] = q; } }
     eqSet(B.base, 0x40 + db);
   }
@@ -1186,14 +1212,42 @@
     const db = state.eq[b];
     eqUI[b].knob.render();
     eqUI[b].val.textContent = (db > 0 ? '+' : '') + db + ' dB';
+    eqUI[b].freq.textContent = hzText(state.eqFreq[b]);
   }
   function setEQ(b, db, src) {
     state.eq[b] = db;
     renderEQ(b);
-    if (src !== 'kbd') { sendEQBand(b); log(`Master EQ ${EQB[b].name} (${EQB[b].hz}) ${db > 0 ? '+' : ''}${db} dB`); }
+    if (src !== 'kbd') { sendEQBand(b); log(`Master EQ ${EQB[b].name} (${hzText(state.eqFreq[b])}) ${db > 0 ? '+' : ''}${db} dB`); }
     if (src !== 'ctl') feedback('eq:' + b, Math.round((db + 12) / 24 * 127));
     saveState();
   }
+  function setEQFreq(b, d) {
+    state.eqFreq[b] = d;
+    renderEQ(b); saveState();
+    if (!output) return;
+    if (!sysexOK) { log('Master EQ needs SysEx permission'); return; }
+    sendEQFreq(b);
+    log(`Master EQ ${EQB[b].name} frequency ${hzText(d)}`);
+  }
+
+  // Frequency pop-up: a list of the steps the keyboard allows for that band
+  let eqfFor = -1;
+  function openEQFreq(b) {
+    const B = EQB[b], sel = $('eqfSel');
+    eqfFor = b;
+    $('eqfTitle').textContent = `EQ ${B.name}: frequency`;
+    sel.innerHTML = '';
+    for (let d = B.lo; d <= B.hi; d++) {
+      const o = document.createElement('option'); o.value = d; o.textContent = hzText(d) + (d === B.def ? '  (default)' : ''); sel.append(o);
+    }
+    sel.value = state.eqFreq[b];
+    $('eqfNote').textContent = (B.shelf ? 'Shelf band. ' : 'Q follows the knob: 0.8 when boosting, 1.2 when cutting. ') +
+      `Range ${hzText(B.lo)} – ${hzText(B.hi)}. Sent to the keyboard right away.`;
+    $('eqfDefault').textContent = `Default (${hzText(B.def)})`;
+    $('eqfBox').classList.remove('hidden');
+    setTimeout(() => sel.focus(), 30);
+  }
+  function closeEQFreq() { $('eqfBox').classList.add('hidden'); eqfFor = -1; }
   function setupEQ() {
     const box = $('eqKnobs');
     EQB.forEach((B, b) => {
@@ -1202,17 +1256,23 @@
       const knob = makeKnob({
         min: -12, max: 12, center: 0, fine: 3, label: `Master EQ ${B.name} gain`,
         get: () => state.eq[b], set: (v, src) => setEQ(b, v, src),
-        ask: { title: `EQ ${B.name} (${B.hz})`, min: -12, max: 12, toShown: v => v, fromShown: v => v, note: '(dB)' },
+        ask: { title: `EQ ${B.name} gain`, min: -12, max: 12, toShown: v => v, fromShown: v => v, note: '(dB)' },
       });
       knob.el.dataset.target = 'eq:' + b;
-      const f = document.createElement('span'); f.className = 'ef'; f.textContent = B.hz;
       const val = document.createElement('span'); val.className = 'ev';
+      const f = document.createElement('button'); f.className = 'ef'; f.title = `Choose the ${B.name} frequency`;
+      f.setAttribute('aria-label', `EQ ${B.name} frequency`);
+      f.addEventListener('click', () => { if (!learning) openEQFreq(b); });
       wrap.append(n, knob.el, val, f, tagFor('eq:' + b));
       box.append(wrap);
-      eqUI[b] = { knob, val };
+      eqUI[b] = { knob, val, freq: f };
       renderEQ(b);
     });
     $('eqFlat').addEventListener('click', () => { if (!learning) EQB.forEach((_, b) => setEQ(b, 0, 'ui')); });
+    $('eqfSel').addEventListener('change', () => { if (eqfFor >= 0) setEQFreq(eqfFor, +$('eqfSel').value); });
+    $('eqfDefault').addEventListener('click', () => { if (eqfFor < 0) return; $('eqfSel').value = EQB[eqfFor].def; setEQFreq(eqfFor, EQB[eqfFor].def); });
+    $('eqfClose').addEventListener('click', closeEQFreq);
+    $('eqfBox').addEventListener('pointerdown', e => { if (e.target === $('eqfBox')) closeEQFreq(); });
   }
   function sendAllEQ() { eqForget(); EQB.forEach((_, b) => sendEQBand(b)); log('Master EQ sent to the keyboard'); }
 
@@ -1654,8 +1714,9 @@
     document.addEventListener('keydown', e => {
       const tag = e.target.tagName;
       if (e.key === 'Escape' && setFor >= 0) { closeSettings(); return; }
+      if (e.key === 'Escape' && eqfFor >= 0) { closeEQFreq(); return; }
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || !dlg.classList.contains('hidden') ||
-          setFor >= 0 || !$('numBox').classList.contains('hidden')) return;
+          setFor >= 0 || eqfFor >= 0 || !$('numBox').classList.contains('hidden')) return;
       if (e.key === 'Escape' && paletteFor >= 0) { closePalette(); return; }
       if (learning) {
         if (e.key === 'Escape') setLearning(false);
