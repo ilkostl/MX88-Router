@@ -397,6 +397,15 @@
   .bottomrow { grid-template-columns: auto minmax(0, 1fr) minmax(130px, 180px); }
   .eqknobs { gap: 6px; }
   .eqcard { gap: 9px; }
+  /* title: top lined up with the top of the yellow 1–16 row */
+  .brand { top: 5px; }
+  /* bottom row follows the window width: preset buttons shrink, then the boxes stack */
+  .bottomrow .presets.pgrid { grid-template-columns: auto repeat(4, minmax(48px, 78px)) minmax(0, 1fr); }
+  .pgrid button, .pgrid #presetSel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .presetcard, .eqcard, .learnbar { min-width: 0; }
+  @media (max-width: 1100px) { .bottomrow { grid-template-columns: auto minmax(0, 1fr); } .bottomrow .learnbar { grid-column: 1 / -1; flex-direction: row; align-items: center; } }
+  @media (max-width: 960px) { .bottomrow { grid-template-columns: minmax(0, 1fr); } .eqcard { flex-wrap: wrap; } }
+  @media (max-width: 1100px) { .pgrid button { font-size: 11px; } }
 </style>
 </head>
 <body>
