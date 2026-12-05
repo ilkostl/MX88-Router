@@ -327,23 +327,24 @@
 
   /* bottom row: EQ | Presets | MIDI Learn */
   .bottomrow { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(150px, 220px); gap: 12px; margin-bottom: 12px; }
-  .bottomrow > .card { margin-bottom: 0; padding: 8px 12px; }
+  .bottomrow > .card { margin-bottom: 0; padding: 6px 12px; }
   @media (max-width: 1060px) { .bottomrow { grid-template-columns: auto minmax(0, 1fr); } .bottomrow .learnbar { grid-column: 1 / -1; } }
   @media (max-width: 720px) { .bottomrow { grid-template-columns: 1fr; } }
   .eqcard { display: flex; align-items: center; gap: 12px; }
   .eqknobs { display: flex; gap: 10px; }
-  .eqk { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 50px; }
+  .eqk { display: flex; flex-direction: column; align-items: center; gap: 0; width: 50px; }
+  .eqk .knob { width: 36px; height: 36px; }
   .eqk .en { font-size: 9px; color: var(--dim); letter-spacing: .5px; white-space: nowrap; }
   .eqk .ef { font-size: 9px; color: var(--dim); opacity: .75; white-space: nowrap; margin-top: -1px; }
   .eqk .ev { font-size: 11px; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .eqk .maptag { min-height: 10px; }
-  .bottomrow .presets { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 6px; height: 100%; justify-content: center; align-items: stretch; }
+  .bottomrow .presets.pgrid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 8px; align-items: center; align-content: center; height: 100%; }
   .bottomrow .prow button { white-space: nowrap; }
   .bottomrow .prow { display: flex; gap: 6px; align-items: center; min-width: 0; }
-  .bottomrow .prow select { flex: 1 1 auto; min-width: 0; width: auto; }
-  .bottomrow .prow button { padding: 6px 9px; font-size: 13px; }
-  .bottomrow .prow:nth-child(2) button { flex: 1 1 0; padding: 5px 4px; font-size: 12px; }
-  .bottomrow #presetMsg { font-size: 11px; min-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bottomrow .prow select { flex: 0 1 210px; min-width: 120px; width: auto; padding-top: 5px; padding-bottom: 5px; }
+  .bottomrow .prow button { padding: 5px 10px; font-size: 13px; }
+  .bottomrow .plabel { margin-right: 0; }
+  .bottomrow #presetMsg { font-size: 11px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bottomrow .learnbar { flex-direction: column; align-items: stretch; justify-content: center; flex-wrap: nowrap; gap: 6px; }
   .bottomrow .learnbar .msgs { flex-basis: auto; font-size: 12px; line-height: 1.3; }
 </style>
@@ -382,20 +383,21 @@
   </div>
 
   <div class="card presetcard">
-    <div class="presets">
+    <div class="presets pgrid">
+      <span class="plabel">PRESET</span>
       <div class="prow">
-        <span class="plabel">PRESET</span>
         <select id="presetSel" aria-label="Preset"></select>
         <button id="presetSave">Save</button>
-      </div>
-      <div class="prow">
         <button id="presetSaveAs">Save as…</button>
+      </div>
+      <span></span>
+      <div class="prow">
         <button id="presetRename">Rename</button>
         <button id="presetDelete">Delete</button>
         <button id="presetExport">Export</button>
         <button id="presetImport">Import</button>
+        <span class="hint" id="presetMsg"></span>
       </div>
-      <span class="hint" id="presetMsg"></span>
     </div>
   </div>
 
