@@ -327,24 +327,26 @@
 
   /* bottom row: EQ | Presets | MIDI Learn */
   .bottomrow { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(150px, 220px); gap: 12px; margin-bottom: 12px; }
-  .bottomrow > .card { margin-bottom: 0; padding: 6px 12px; }
+  .bottomrow > .card { margin-bottom: 0; padding: 5px 12px 6px; }
   @media (max-width: 1060px) { .bottomrow { grid-template-columns: auto minmax(0, 1fr); } .bottomrow .learnbar { grid-column: 1 / -1; } }
   @media (max-width: 720px) { .bottomrow { grid-template-columns: 1fr; } }
-  .eqcard { display: flex; align-items: center; gap: 12px; }
+  .eqcard { display: flex; align-items: center; gap: 12px; padding-bottom: 9px !important; }
   .eqknobs { display: flex; gap: 10px; }
-  .eqk { display: flex; flex-direction: column; align-items: center; gap: 0; width: 50px; }
-  .eqk .knob { width: 36px; height: 36px; }
+  .eqk { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; width: 50px; }
+  .eqk .maptag { position: absolute; left: -4px; right: -4px; bottom: -10px; min-height: 0; line-height: 10px; }
   .eqk .en { font-size: 9px; color: var(--dim); letter-spacing: .5px; white-space: nowrap; }
   .eqk .ef { font-size: 9px; color: var(--dim); opacity: .75; white-space: nowrap; margin-top: -1px; }
   .eqk .ev { font-size: 11px; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .eqk .maptag { min-height: 10px; }
-  .bottomrow .presets.pgrid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 8px; align-items: center; align-content: center; height: 100%; }
-  .bottomrow .prow button { white-space: nowrap; }
+
+  /* presets: one grid, every button the same width; the name field spans two button widths */
+  .bottomrow .presets.pgrid { display: grid; grid-template-columns: auto repeat(4, 78px) minmax(0, 1fr); gap: 6px; align-items: center; align-content: center; height: 100%; }
+  .pgrid .plabel { grid-column: 1; margin-right: 2px; }
+  .pgrid #presetSel { grid-column: 2 / span 2; width: 100%; min-width: 0; padding-top: 4px; padding-bottom: 4px; }
+  .pgrid button { width: 100%; padding: 4px 0; font-size: 13px; white-space: nowrap; text-align: center; }
+  .pgrid .r2 { grid-column: 2; }
+  .pgrid #presetMsg { grid-column: 6; grid-row: 1 / span 2; font-size: 11px; line-height: 1.3; padding-left: 4px; overflow: hidden; }
   .bottomrow .prow { display: flex; gap: 6px; align-items: center; min-width: 0; }
-  .bottomrow .prow select { flex: 0 1 210px; min-width: 120px; width: auto; padding-top: 5px; padding-bottom: 5px; }
-  .bottomrow .prow button { padding: 5px 10px; font-size: 13px; }
-  .bottomrow .plabel { margin-right: 0; }
-  .bottomrow #presetMsg { font-size: 11px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
   .bottomrow .learnbar { flex-direction: column; align-items: stretch; justify-content: center; flex-wrap: nowrap; gap: 6px; }
   .bottomrow .learnbar .msgs { flex-basis: auto; font-size: 12px; line-height: 1.3; }
 </style>
@@ -385,19 +387,14 @@
   <div class="card presetcard">
     <div class="presets pgrid">
       <span class="plabel">PRESET</span>
-      <div class="prow">
-        <select id="presetSel" aria-label="Preset"></select>
-        <button id="presetSave">Save</button>
-        <button id="presetSaveAs">Save as…</button>
-      </div>
-      <span></span>
-      <div class="prow">
-        <button id="presetRename">Rename</button>
-        <button id="presetDelete">Delete</button>
-        <button id="presetExport">Export</button>
-        <button id="presetImport">Import</button>
-        <span class="hint" id="presetMsg"></span>
-      </div>
+      <select id="presetSel" aria-label="Preset"></select>
+      <button id="presetSave">Save</button>
+      <button id="presetSaveAs">Save as…</button>
+      <span class="hint" id="presetMsg"></span>
+      <button id="presetRename" class="r2">Rename</button>
+      <button id="presetDelete">Delete</button>
+      <button id="presetExport">Export</button>
+      <button id="presetImport">Import</button>
     </div>
   </div>
 
@@ -1630,6 +1627,7 @@
   async function init() {
     buildMixer(); buildChips(); renderAll(); renderTags();
     setupEQ(); setupPresets(); setupDialog(); setupPerf(); buildSettings();
+    renderTags();   // again, now that the EQ knobs exist
     inSel.addEventListener('change', pickInput);
     outSel.addEventListener('change', pickOutput);
     $('panicBtn').addEventListener('click', panic);
