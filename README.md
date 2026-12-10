@@ -42,5 +42,6 @@ The main page (`index.html`) is the live version. Earlier and newer builds sit n
 | `v20.html` | v19 plus: top row 2 px up and bottom row 2 px down (same box height). Preset buttons 9 px apart across and down; the preset name is as long as Rename + Delete. Red display back to full height; PERFORMANCE NUMBER 2 px higher for a clear gap above it |
 | `v21.html` | v20 plus a new EQ curve window: white curve and fill, a dB scale on both sides, and GAIN and FREQUENCY knobs in each band box (drag up or down, double-tap to reset; they move the same EQ as the other controls and send the same MIDI). The window opens 10% smaller; drag its corner handle to make it 75% to 125% of that. It always opens at the normal size |
 | `v22.html` | v21 plus one small fix: in a strip's Settings window, the Transpose number is now centred in its field (the browser's arrow no longer pushes it to the left). Nothing else changed |
+| `v23.html` | v22 plus: the whole page sits 8 px lower (28 px from the top) so MIDI Learn and the other top buttons are easier to hit. EQ curve window: the curve screen is wider, so the dB numbers line up with the outer edges of the LOW and HIGH boxes, and taller in proportion; the "Master EQ" title line is 6 px higher. Nothing else changed |
 
 All versions share the same saved presets and MIDI Learn links in the browser.
