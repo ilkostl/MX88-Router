@@ -14,7 +14,7 @@ Allow MIDI and SysEx when the browser asks.
 
 ## Versions
 
-The main page (`index.html`) is the live version. Earlier and newer builds sit next to it, so you can open any of them by adding the file name to the end of the page address, e.g. `.../v7.html`.
+The main page (`index.html`) is the live version (now the same as `v24.html`; the previous main page is kept as `main-before-v24.html`). Earlier and newer builds sit next to it, so you can open any of them by adding the file name to the end of the page address, e.g. `.../v7.html`.
 
 | File | What it is |
 |---|---|
